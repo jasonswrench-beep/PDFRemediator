@@ -498,9 +498,13 @@ Section Uninstall
   !insertmacro REMOVE_PROGRAM "un."
   Delete "$INSTDIR\uninstall.exe"
   ; Copies made before version 0.3.0 alpha 6 kept OCR's temporary files here; they now live under output and are removed after each run.
-  RMDir /r "$INSTDIR\tmp"
-  ${If} $DeleteDataState = 1
-    RMDir /r "$INSTDIR\output"
+  ; Only in an installed copy of this program ($R8 = 1, set by un.IsOurInstallation above): an uninstall.exe copied into some other
+  ; folder must not remove that folder's own tmp or output.
+  ${If} $R8 = 1
+    RMDir /r "$INSTDIR\tmp"
+    ${If} $DeleteDataState = 1
+      RMDir /r "$INSTDIR\output"
+    ${EndIf}
   ${EndIf}
   ; Removed only when nothing is left in it, so saved reviews and anything else the person put there stay.
   RMDir "$INSTDIR"

@@ -1035,6 +1035,10 @@ def test_installer_is_a_standard_setup_like_the_other_suite_apps():
     on_init = code[code.index("Function .onInit"):code.index("FunctionEnd", code.index("Function .onInit"))]
     assert "${If} ${Silent}" in on_init and "Call ValidateInstallFolder" in on_init and "Quit" in on_init
     assert 'RMDir /r "$INSTDIR\\tmp"' in uninstall_section, "OCR's old temporary folder goes on uninstall"
+    # tmp and output go only from an installed copy ($R8 = 1): an uninstall.exe copied into another folder leaves that folder's own alone.
+    guard = uninstall_section.index("${If} $R8 = 1", uninstall_section.index("!insertmacro REMOVE_PROGRAM"))
+    assert guard < uninstall_section.index('RMDir /r "$INSTDIR\\tmp"') < uninstall_section.index('RMDir /r "$INSTDIR\\output"') < \
+        uninstall_section.index('RMDir "$INSTDIR"\n'), "the removals of tmp and output sit inside the installed-copy check"
     # The program opens only a complete installation: the marker it looks for is written after the files.
     assert code.index('File /r "${PAYLOAD}\\*"') < code.index('FileOpen $0 "$INSTDIR\\.installation-complete.json" w')
     assert '".installation-complete.json"' in launcher_source()
@@ -1305,6 +1309,35 @@ def test_uninstall_with_delete_data_leaves_nothing(small_setup, tmp_path, short_
     (folder / "src/pdf_remediator/__pycache__/__init__.cpython-314.pyc").write_bytes(b"authored cache stand-in")
     uninstall(folder, delete_data=True)
     assert not folder.exists(), "with the box ticked (or /DELETEDATA) nothing of the program or the person's work is left"
+
+
+@pytest.mark.skipif(makensis_path() is None, reason="needs NSIS (makensis.exe)")
+def test_an_uninstaller_copied_into_an_unrelated_folder_removes_neither_its_tmp_nor_its_output(small_setup, short_root):
+    """An uninstall.exe run in a folder that is not an installed copy (it has no manifest naming the program) must not remove that
+    folder's own tmp or output, with or without /DELETEDATA. A normal uninstall of an installed copy removes them (tests above)."""
+    import shutil
+    import subprocess
+    setup, _ = small_setup
+    installed = short_root / "Programs" / TEST_PRODUCT
+    assert run_setup(setup, installed) == 0
+    other = short_root / "Someone Else's Program"
+    files = {"tmp/scratch.txt": "theirs", "tmp/ocr/abc/page-1.png": "theirs", "output/results/one.json": "{}", "output/keep.txt": "theirs",
+             "notes.txt": "theirs"}
+    for name, data in files.items():
+        (other / name).parent.mkdir(parents=True, exist_ok=True)
+        (other / name).write_text(data)
+    shutil.copyfile(installed / "uninstall.exe", other / "uninstall.exe")
+
+    def theirs():
+        return {name: (other / name).read_bytes() for name in installed_files(other) if name != "uninstall.exe"}
+
+    before = theirs()
+    assert sorted(before) == sorted(files)
+    for switches in ("/S", "/S /DELETEDATA"):
+        # In place (_?=), as uninstall() does: it waits and gives its exit code.
+        assert subprocess.run(f'"{other / "uninstall.exe"}" {switches} _?={other}', timeout=120, check=False).returncode == 0
+        assert theirs() == before, switches + ": nothing of that folder's own was removed"
+        assert (other / "tmp").is_dir() and (other / "output").is_dir()
 
 
 @pytest.mark.skipif(makensis_path() is None, reason="needs NSIS (makensis.exe)")
