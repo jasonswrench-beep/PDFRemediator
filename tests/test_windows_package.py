@@ -2,6 +2,7 @@
 import hashlib
 import importlib.util
 import json
+import os
 from pathlib import Path
 import re
 import stat
@@ -685,6 +686,8 @@ def test_built_payload_config_and_compiled_installer_bind_optional_ocr_policy(tm
         {name: {"files": plan["native"][name]["files"], "version": "authored " + name} for name in package.NATIVE_TOOLS}, "0" * 64))
     from types import SimpleNamespace
     monkeypatch.setattr(package, "os", SimpleNamespace(name="nt"))
+    # The synthetic source is not a git checkout; the commit check has its own tests (see "building only from a committed tree").
+    monkeypatch.setattr(package, "committed_source", lambda source, signing: ("c" * 40, None))
     compiled_icons, launcher_builds, checked_payloads = [], [], []
     def build_launcher_stub(cargo, output, icon, payload):
         compiled_icons.append((Path(icon), package.sha(icon)))
@@ -727,10 +730,17 @@ def test_built_payload_config_and_compiled_installer_bind_optional_ocr_policy(tm
     (notices / "LICENSE").write_bytes(b"authored notice")
     plan["notices"] = {"root": str(notices), "origin": "authored notices", "files": package.snapshot(notices)}
     output = tmp_path / "new-build"
-    result = package.build(plan, output, Path("declared-cargo"), makensis=Path("declared-makensis"))
+    plan_file = b'{"stand-in": "the plan file as it was on disk"}\r\n'
+    result = package.build(plan, output, Path("declared-cargo"), makensis=Path("declared-makensis"), plan_raw=plan_file)
     payload = output / "payload"
     config = tomllib.loads((payload / "local-runtime.toml").read_text())["runtime"]
     manifest = json.loads((payload / "package-manifest.json").read_text())
+    # Which commit it was built from, and the plan file used: in the manifest and the summary, and beside the build, not in the payload.
+    assert manifest["source_commit"] == result["source_commit"] == "c" * 40 and result["source_tag"] is None
+    assert (output / "build-plan.json").read_bytes() == plan_file and result["build_plan_file_sha256"] == hashlib.sha256(plan_file).hexdigest()
+    assert result["build_plan_copy"] == "build-plan.json" and not (payload / "build-plan.json").exists()
+    assert json.loads((output / "build-summary.json").read_text())["source_commit"] == "c" * 40
+    assert result["makers_signatures_kept_not_validating_now"] == [] and result["foreign_signatures_replaced"] == []
     bound = (output / "installer-bound.nsi").read_text(encoding="utf-8")
     assert config["ocr_mode"] == "off" and manifest["ai_enabled"] is False
     # Check for updates: the switch an IT department can set, and the exact release the button compares with the published ones.
@@ -1557,9 +1567,9 @@ def test_launch_portable_runs_the_launcher_functions_with_the_arguments_the_prog
         assert kwargs["open_browser"] is opens and kwargs["config_path"] == root / "local-runtime.toml"
 
 
-# A program its makers signed keeps that signature even when Windows no longer reports it as Valid (an expired maker
-# certificate shows as UnknownError). Replacing it made the Tesseract program return no output on 1 to 3 percent of
-# launches in alpha 8 and alpha 9, which broke scanned-page OCR.
+# Signing. A program's makers' signature that Windows no longer reports as Valid (an expired maker certificate shows as UnknownError)
+# is kept only for the files named in package.MAKERS_SIGNATURES_KEPT. Replacing it made the Tesseract program return no output on
+# 1 to 3 percent of launches in alpha 8 and alpha 9, which broke scanned-page OCR. Every other program must end up validly signed.
 
 class FakeSigning:
     """Stands in for scripts/sign_windows.py: a table of file name -> signature info; sign_one makes the file ours and valid."""
@@ -1595,7 +1605,16 @@ class FakeSigning:
         return "signed and timestamped"
 
 
-def fake_signer(table, publisher="Jason Wrench", leave_unsigned=()):
+TESSERACT = "runtime/tesseract/tesseract.exe"
+LIBTESSERACT = "runtime/tesseract/libtesseract-5.dll"
+STAND_IN = b"MZ"  # what payload_with writes
+MAKER = {"status": "UnknownError", "signer": "Universität Mannheim", "timestamped": True}
+FINE = {"status": "Valid", "signer": "Python Software Foundation", "timestamped": True}
+# The list as the tests use it: the real two paths and signer, with the hash of the stand-in files.
+KEPT_FOR_TESTS = tuple({"path": path, "sha256": hashlib.sha256(STAND_IN).hexdigest(), "signer": MAKER["signer"]} for path in (TESSERACT, LIBTESSERACT))
+
+
+def fake_signer(table, publisher="Jason Wrench", leave_unsigned=(), kept=KEPT_FOR_TESTS):
     fake = FakeSigning(table, publisher)
     if leave_unsigned:
         original = fake.sign_one
@@ -1607,7 +1626,8 @@ def fake_signer(table, publisher="Jason Wrench", leave_unsigned=()):
             return original(path, *args, **kwargs)
         fake.sign_one = sign_one
     signer = object.__new__(package.ArtifactSigner)
-    signer.sw, signer.publisher, signer.signed, signer.makers_kept = fake, publisher, 0, []
+    signer.sw, signer.publisher, signer.signed, signer.makers_kept, signer.foreign_replaced = fake, publisher, 0, [], []
+    signer.KEPT = kept
     return signer, fake
 
 
@@ -1616,63 +1636,238 @@ def payload_with(tmp_path, names):
     for name in names:
         target = payload / name
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_bytes(b"MZ")
+        target.write_bytes(STAND_IN)
     return payload
 
 
-MAKER = {"status": "UnknownError", "signer": "Universität Mannheim", "timestamped": True}
-FINE = {"status": "Valid", "signer": "Python Software Foundation", "timestamped": True}
+def test_the_real_list_names_the_locked_tesseract_files_and_their_makers():
+    files = package.load_ocr_lock()[0]["native"]["files"]
+    assert [entry["path"] for entry in package.MAKERS_SIGNATURES_KEPT] == [TESSERACT, LIBTESSERACT]
+    for entry in package.MAKERS_SIGNATURES_KEPT:
+        assert files[entry["path"].rsplit("/", 1)[1]] == entry["sha256"], "the list and scripts/windows-ocr-runtime-lock.json name the same file"
+        assert entry["signer"] == "Universität Mannheim"
+    assert package.ArtifactSigner.KEPT is package.MAKERS_SIGNATURES_KEPT
 
 
-def test_a_makers_signature_that_no_longer_validates_is_kept_not_replaced(tmp_path):
-    payload = payload_with(tmp_path, ["runtime/tesseract/tesseract.exe", "runtime/tesseract/libtesseract-5.dll",
-                                      "runtime/tesseract/libleptonica.dll", "runtime/python/python.exe", "notes.txt"])
+def test_a_listed_makers_signature_that_no_longer_validates_is_kept_not_replaced(tmp_path):
+    payload = payload_with(tmp_path, [TESSERACT, LIBTESSERACT, "runtime/tesseract/libleptonica.dll", "runtime/python/python.exe", "notes.txt"])
     signer, fake = fake_signer({"tesseract.exe": MAKER, "libtesseract-5.dll": MAKER, "python.exe": FINE})
     signer.sign_programs(payload, tmp_path)
-    assert fake.signed_files == ["libleptonica.dll"]  # only the unsigned program; neither maker's file, no non-program file
+    assert fake.signed_files == ["libleptonica.dll"]  # only the unsigned program; neither listed file, no non-program file
     assert signer.signed == 1
-    assert signer.makers_kept == ["runtime/tesseract/libtesseract-5.dll", "runtime/tesseract/tesseract.exe"]
+    assert signer.makers_kept == [LIBTESSERACT, TESSERACT] and signer.foreign_replaced == []
     assert fake.table["tesseract.exe"] == MAKER and fake.table["python.exe"] == FINE
 
 
-def test_valid_makers_signatures_are_not_listed_as_kept_and_are_not_touched(tmp_path):
+def test_valid_signatures_of_other_makers_are_not_listed_as_kept_and_are_not_touched(tmp_path):
     payload = payload_with(tmp_path, ["a.exe", "b.dll"])
     signer, fake = fake_signer({"a.exe": FINE})
     signer.sign_programs(payload, tmp_path)
-    assert fake.signed_files == ["b.dll"] and signer.makers_kept == []
+    assert fake.signed_files == ["b.dll"] and signer.makers_kept == [] and signer.foreign_replaced == []
+
+
+def test_a_listed_file_with_a_valid_makers_signature_is_left_alone_and_not_reported_as_kept(tmp_path):
+    payload = payload_with(tmp_path, [TESSERACT])
+    signer, fake = fake_signer({"tesseract.exe": {**MAKER, "status": "Valid"}})
+    signer.sign_programs(payload, tmp_path)
+    assert fake.signed_files == [] and signer.makers_kept == []
 
 
 @pytest.mark.parametrize("status", ["HashMismatch", "NotSigned"])
-def test_a_file_changed_after_its_makers_signed_it_or_never_signed_is_signed_by_us(tmp_path, status):
+def test_an_unlisted_file_changed_after_its_makers_signed_it_or_never_signed_is_signed_by_us(tmp_path, status):
     payload = payload_with(tmp_path, ["changed.exe"])
     signer, fake = fake_signer({"changed.exe": {"status": status, "signer": "Somebody" if status == "HashMismatch" else None, "timestamped": False}})
     signer.sign_programs(payload, tmp_path)
     assert fake.signed_files == ["changed.exe"] and signer.makers_kept == []
+    assert signer.foreign_replaced == ([{"path": "changed.exe", "status": "HashMismatch", "signer": "Somebody"}] if status == "HashMismatch" else [])
 
 
-def test_a_signature_of_ours_that_does_not_validate_is_not_a_makers_signature(tmp_path):
+def test_a_signature_of_ours_that_does_not_validate_is_replaced_and_is_not_called_foreign(tmp_path):
     payload = payload_with(tmp_path, ["ours.exe"])
     signer, fake = fake_signer({"ours.exe": {"status": "UnknownError", "signer": "Jason Wrench", "timestamped": False}})
     signer.sign_programs(payload, tmp_path)
-    assert fake.signed_files == ["ours.exe"] and signer.makers_kept == []
+    assert fake.signed_files == ["ours.exe"] and signer.makers_kept == [] and signer.foreign_replaced == []
 
 
-def test_without_a_named_publisher_any_other_signer_still_counts_as_the_makers(tmp_path):
-    payload = payload_with(tmp_path, ["maker.exe", "plain.exe"])
-    signer, fake = fake_signer({"maker.exe": MAKER}, publisher=None)
+@pytest.mark.parametrize("publisher", ["Jason Wrench", None])
+def test_an_unlisted_file_with_someone_elses_signature_that_does_not_validate_is_signed_by_us_and_reported(tmp_path, publisher):
+    payload = payload_with(tmp_path, ["runtime/other/maker.exe"])
+    signer, fake = fake_signer({"maker.exe": MAKER}, publisher=publisher)
     fake.publisher = "Jason Wrench"  # what a real signature would show after signing
     signer.sign_programs(payload, tmp_path)
-    assert fake.signed_files == ["plain.exe"] and signer.makers_kept == ["maker.exe"]
+    assert fake.signed_files == ["maker.exe"] and signer.makers_kept == []
+    assert signer.foreign_replaced == [{"path": "runtime/other/maker.exe", "status": "UnknownError", "signer": "Universität Mannheim"}]
+
+
+def test_the_list_is_by_path_not_by_name(tmp_path):
+    payload = payload_with(tmp_path, ["elsewhere/tesseract.exe"])
+    signer, fake = fake_signer({"tesseract.exe": MAKER})
+    signer.sign_programs(payload, tmp_path)
+    assert fake.signed_files == ["tesseract.exe"] and signer.makers_kept == []
+
+
+def test_an_unlisted_file_whose_signature_stays_invalid_stops_the_build_and_the_listed_files_stay_as_they_are(tmp_path):
+    payload = payload_with(tmp_path, [TESSERACT, "runtime/odd.exe"])
+    odd = {"status": "NotTrusted", "signer": "Somebody Else", "timestamped": True}
+    signer, fake = fake_signer({"tesseract.exe": MAKER, "odd.exe": odd}, leave_unsigned={"odd.exe"})
+    with pytest.raises(package.Refusal, match="still not signed and timestamped: odd.exe"):
+        signer.sign_programs(payload, tmp_path)
+    assert fake.signed_files == ["odd.exe"], "the listed file was not signed"
+    assert fake.table["tesseract.exe"] == MAKER and fake.table["odd.exe"] == odd
 
 
 def test_the_check_after_signing_still_refuses_a_program_that_stays_unsigned(tmp_path):
-    payload = payload_with(tmp_path, ["stuck.exe", "tesseract.exe"])
+    payload = payload_with(tmp_path, ["stuck.exe", TESSERACT])
     signer, fake = fake_signer({"tesseract.exe": MAKER}, leave_unsigned={"stuck.exe"})
     with pytest.raises(package.Refusal, match="still not signed and timestamped: stuck.exe"):
         signer.sign_programs(payload, tmp_path)
 
 
-def test_the_build_summary_reports_the_makers_signatures_that_were_kept():
+def test_a_listed_file_that_is_not_the_locked_file_stops_the_build_before_anything_is_signed(tmp_path):
+    payload = payload_with(tmp_path, [TESSERACT, "runtime/other.dll"])
+    (payload / TESSERACT).write_bytes(b"MZ another build of the program")
+    signer, fake = fake_signer({"tesseract.exe": MAKER})
+    with pytest.raises(package.Refusal, match="is not the file whose makers' signature the build keeps"):
+        signer.sign_programs(payload, tmp_path)
+    assert fake.signed_files == []
+
+
+@pytest.mark.parametrize("info", [{"status": "NotSigned", "signer": None, "timestamped": False},
+                                  {"status": "UnknownError", "signer": "Somebody Else", "timestamped": True},
+                                  {"status": "HashMismatch", "signer": "Universität Mannheim", "timestamped": True}])
+def test_a_listed_file_without_the_makers_signature_stops_the_build_before_anything_is_signed(tmp_path, info):
+    payload = payload_with(tmp_path, [TESSERACT, "runtime/other.dll"])
+    signer, fake = fake_signer({"tesseract.exe": info})
+    with pytest.raises(package.Refusal, match="does not carry the signature of"):
+        signer.sign_programs(payload, tmp_path)
+    assert fake.signed_files == []
+
+
+# --- building only from a committed tree, and recording which commit -------------------------------------------
+
+OWNER = {"GIT_AUTHOR_NAME": "jasonswrench-beep", "GIT_AUTHOR_EMAIL": "324576087+jasonswrench-beep@users.noreply.github.com",
+         "GIT_COMMITTER_NAME": "jasonswrench-beep", "GIT_COMMITTER_EMAIL": "324576087+jasonswrench-beep@users.noreply.github.com"}
+PLAN_FILES = sorted({*package.ICON_ASSETS, *package.EDITOR_FONT_ASSETS, "src/pdf_remediator/a.py"})
+
+
+def git(repo, *args):
+    import subprocess
+    done = subprocess.run(["git", "-c", "commit.gpgsign=false", "-C", str(repo), *args], capture_output=True, text=True, env={**os.environ, **OWNER})
+    assert done.returncode == 0, done.stderr
+    return done.stdout.strip()
+
+
+@pytest.fixture
+def clean_repo(tmp_path, monkeypatch):
+    """A throwaway repository standing in for this one: every program file of the plan tracked, one ignored file, nothing modified."""
+    repo = tmp_path / "repo"
+    for name in PLAN_FILES:
+        (repo / name).parent.mkdir(parents=True, exist_ok=True)
+        (repo / name).write_text("x\n")
+    (repo / ".gitignore").write_text("ignored.txt\n")
+    git(repo, "init", "-q")
+    git(repo, "add", "-A")
+    git(repo, "commit", "-q", "-m", "first")
+    monkeypatch.setattr(package, "REPO_ROOT", repo.resolve())
+    return repo
+
+
+def source_of(repo):
+    files = {name: "0" * 64 for name in PLAN_FILES}
+    files.update(package.EDITOR_FONT_ASSETS)  # validate_source wants these exact hashes; the commit check does not read hashes
+    return {"root": str(repo), "origin": "test", "files": files}
+
+
+def plan_of(repo):
+    return {"schema": "windows-internal-inputs-1", "release_status": "internal-unqualified", "ai_enabled": False,
+            "redistribution_cleared": False, "source": source_of(repo)}
+
+
+def test_the_commit_of_a_clean_tree_is_named(clean_repo):
+    commit, tag = package.committed_source(source_of(clean_repo), signing=False)
+    assert commit == git(clean_repo, "rev-parse", "HEAD") and re.fullmatch(r"[0-9a-f]{40}", commit) and tag is None
+
+
+def test_a_modified_program_file_refuses_the_build(clean_repo):
+    (clean_repo / "src/pdf_remediator/a.py").write_text("changed\n")
+    with pytest.raises(package.Refusal, match="uncommitted changes"):
+        package.committed_source(source_of(clean_repo), signing=False)
+
+
+def test_a_new_file_that_git_does_not_ignore_refuses_the_build_and_an_ignored_one_does_not(clean_repo):
+    (clean_repo / "ignored.txt").write_text("x")
+    assert package.committed_source(source_of(clean_repo), signing=False)[0]
+    (clean_repo / "new.txt").write_text("x")
+    with pytest.raises(package.Refusal, match="uncommitted changes"):
+        package.committed_source(source_of(clean_repo), signing=False)
+
+
+def test_a_program_file_that_git_does_not_track_refuses_the_build(clean_repo):
+    source = source_of(clean_repo)
+    source["files"]["src/pdf_remediator/not_in_the_commit.py"] = "0" * 64
+    with pytest.raises(package.Refusal, match="not in the commit.*not_in_the_commit.py"):
+        package.committed_source(source, signing=False)
+
+
+def test_program_files_from_another_folder_refuse_the_build(clean_repo, tmp_path):
+    other = tmp_path / "other"
+    other.mkdir()
+    with pytest.raises(package.Refusal, match="repository this script is in"):
+        package.committed_source({"root": str(other), "files": {}}, signing=False)
+
+
+def test_a_signed_build_needs_the_release_tag_on_the_commit(clean_repo):
+    with pytest.raises(package.Refusal) as refused:
+        package.committed_source(source_of(clean_repo), signing=True)
+    assert f"tagged v{package.RELEASE}" in str(refused.value) and "no tag" in str(refused.value)
+    git(clean_repo, "tag", "v9.9.9-other")
+    with pytest.raises(package.Refusal, match="carries v9.9.9-other"):
+        package.committed_source(source_of(clean_repo), signing=True)
+    git(clean_repo, "tag", "-a", "v" + package.RELEASE, "-m", "release")
+    commit, tag = package.committed_source(source_of(clean_repo), signing=True)
+    assert tag == "v" + package.RELEASE and commit == git(clean_repo, "rev-parse", "HEAD")
+
+
+@pytest.mark.skipif(os.name != "nt", reason="the builder runs on a Windows build computer")
+def test_building_with_one_modified_file_refuses_before_any_work(clean_repo, tmp_path, monkeypatch):
+    (clean_repo / "src/pdf_remediator/a.py").write_text("changed\n")
+    monkeypatch.setattr(package, "prepare_runtime_inputs", lambda plan: pytest.fail("work began on a modified tree"))
+    output = tmp_path / "new-build"
+    with pytest.raises(package.Refusal, match="uncommitted changes"):
+        package.build(plan_of(clean_repo), output, Path("never-executed"))
+    assert not output.exists()
+
+
+@pytest.mark.skipif(os.name != "nt", reason="the builder runs on a Windows build computer")
+def test_building_from_a_clean_tree_goes_ahead_after_the_commit_is_checked(clean_repo, tmp_path, monkeypatch):
+    class Began(Exception):
+        pass
+
+    def begin(plan):
+        raise Began
+
+    monkeypatch.setattr(package, "prepare_runtime_inputs", begin)
+    with pytest.raises(Began):
+        package.build(plan_of(clean_repo), tmp_path / "new-build", Path("never-executed"))
+
+
+def test_the_plan_file_is_copied_exactly_into_the_build_folder(tmp_path):
+    raw = b'{"schema": "windows-internal-inputs-1"}\r\n'
+    assert package.keep_plan_copy(tmp_path, raw) == hashlib.sha256(raw).hexdigest()
+    assert (tmp_path / "build-plan.json").read_bytes() == raw
+    with pytest.raises(FileExistsError):
+        package.keep_plan_copy(tmp_path, raw)
+    assert package.keep_plan_copy(tmp_path / "nothing-there", None) is None and not (tmp_path / "nothing-there").exists()
+
+
+def test_the_build_checks_the_commit_first_and_records_it_with_the_plan_and_the_signing_results():
     source = SOURCE.read_text(encoding="utf-8")
-    assert '"makers_signatures_kept_not_validating_now": signer.makers_kept if signer else []' in source
-    assert "signer.sign_programs(payload, output)" in source
+    body = source[source.index("def build("):source.index("def main(")]
+    assert body.index("committed_source(source, sign)") < body.index("prepare_runtime_inputs(plan)") < body.index("output.mkdir(")
+    assert body.index("keep_plan_copy(output, plan_raw)") < body.index('payload = output / "payload"')
+    assert body.count('"source_commit": commit') == 2, "the manifest and the build summary both name the commit"
+    for text in ('"source_tag": tag', '"build_plan_file_sha256": plan_file_sha',
+                 '"makers_signatures_kept_not_validating_now": signer.makers_kept if signer else []',
+                 '"foreign_signatures_replaced": signer.foreign_replaced if signer else []', "signer.sign_programs(payload, output)"):
+        assert text in body, text
+    assert "plan_raw=raw" in source[source.index("def main("):]

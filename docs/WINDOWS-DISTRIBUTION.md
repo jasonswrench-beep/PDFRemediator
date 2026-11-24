@@ -590,13 +590,17 @@ its models, OpenDataLoader or veraPDF: you name folders that already hold those 
 an earlier package's `runtime` folders. Keep its work folder and the plan outside the repository.
 
 ```powershell
-python scripts/make-windows-plan.py --work C:\Dev\PDFR-build-inputs --plan C:\Dev\PDFR-build-inputs\plan.json `
+python scripts/make-windows-plan.py --work <inputs folder> --plan <inputs folder>\plan.json `
   --tesseract-source <folder with the 138-file Tesseract tree> --models-source <folder with eng/osd traineddata, LICENSE, README.md> `
   --odl-source <odl folder> --verapdf-source <verapdf folder>      # add --dry-run to only list what would be fetched
 ```
 
 Run `scripts/package-windows.py --inputs LOCAL-PLAN.json --output NEW-DIRECTORY`
-with a Windows Python build environment and the .NET Framework compiler. The
+with a Windows Python build environment and the .NET Framework compiler. It builds only from a committed tree
+(`git status --porcelain` must print nothing, and the program files in the plan must be tracked by git, in this repository), and a
+`--sign` build also needs the commit to carry the tag `v<RELEASE>`, set before the build. It records the commit as `source_commit`
+in `build-summary.json` and `package-manifest.json`, and keeps the plan file as `build-plan.json` beside the summary
+(see `docs/FRESH-PC-AND-SIGNING.md`). The
 local schema is `windows-internal-inputs-1`, with `release_status` set to
 `internal-unqualified`, `redistribution_cleared` false and AI false. Legacy plans
 keep `ocr_enabled` false. Optional OCR plans explicitly set it true and bind an

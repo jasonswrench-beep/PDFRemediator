@@ -792,16 +792,30 @@ def runtime_config(ocr_enabled):
             '# The Check for updates button: "manual" (only when clicked) or "off".\nupdate_check = "manual"\n')
 
 
+# The program files that keep their makers' signature in place of ours although Windows no longer reports it as Valid (the makers'
+# certificate has expired, so the status is UnknownError). Replacing it made tesseract.exe return no output on 1 to 3 percent of launches
+# in alpha 8 and alpha 9, which broke scanned-page OCR. The list is explicit on purpose: a file is kept only when it is named here, is
+# byte for byte the locked file (SHA-256, the same values as scripts/windows-ocr-runtime-lock.json) and its signature names the makers
+# below. Any other program whose signature does not validate is signed by the build, and a build in which one still does not validate
+# stops. When the Tesseract input in that lock changes, change this list with it (a test compares the two). The signer is the
+# certificate's simple name as Windows reports it, "Universität Mannheim" with the umlaut.
+MAKERS_SIGNATURES_KEPT = (
+    {"path": "runtime/tesseract/tesseract.exe", "sha256": "c66f0f12ed76f6aa455dac97684bbc86756d6a732380bee09122454cfda3f420",
+     "signer": "Universität Mannheim"},
+    {"path": "runtime/tesseract/libtesseract-5.dll", "sha256": "54d54528b453ce3a5ba79487687f8df43e7b194b9ea97beba74200453fe1fb46",
+     "signer": "Universität Mannheim"},
+)
+
+
 class ArtifactSigner:
     """Signs program files with Azure Artifact Signing, each signature timestamped, through scripts/sign_windows.py (which says what
-    it needs: three OPENSTAGE_SIGN_ settings and a sign-in). Files their makers signed keep those signatures, including a maker's
-    signature that Windows no longer reports as Valid (for example because the maker's certificate has expired): replacing it
-    made the Tesseract program return no output on 1 to 3 percent of launches (alpha 8 and 9), which broke scanned-page OCR."""
+    it needs: three OPENSTAGE_SIGN_ settings and a sign-in). A file that is already validly signed (Python's, Java's) is left as it
+    is; the files named in MAKERS_SIGNATURES_KEPT keep their makers' signature although it does not validate now; every other program
+    is signed here, and the build stops if any is still not validly signed and timestamped afterwards."""
 
     PROGRAMS = (".exe", ".dll", ".pyd")
     DESCRIPTION = "PDF Remediator"
-    # Not counted as a maker's signature: no signature at all, one that is fine, and one the file no longer matches (it was changed).
-    NOT_MAKERS = ("Valid", "NotSigned", "HashMismatch")
+    KEPT = MAKERS_SIGNATURES_KEPT
 
     def __init__(self):
         import sign_windows  # beside this script
@@ -810,11 +824,8 @@ class ArtifactSigner:
         require(ready, "Signing cannot start:\n" + "\n".join(lines))
         self.publisher = os.environ.get("OPENSTAGE_SIGN_PUBLISHER") or None
         self.signed = 0
-        self.makers_kept = []  # program files whose makers' signature does not validate now and was left as it is
-
-    def makers_signature(self, info):
-        """Whether a file carries someone else's signature that is still there but does not validate now (kept, never replaced)."""
-        return bool(info.get("signer")) and info["status"] not in self.NOT_MAKERS and info["signer"] != self.publisher
+        self.makers_kept = []  # listed files left with their makers' signature, which does not validate now
+        self.foreign_replaced = []  # other files that carried someone else's signature that did not validate; ours replaced it
 
     def sign(self, files, metadata_dir):
         self.sw.METADATA = Path(metadata_dir) / "sign-metadata.json"  # beside the build, never in the payload
@@ -838,17 +849,50 @@ class ArtifactSigner:
         return found
 
     def sign_programs(self, payload, metadata_dir):
-        """Signs every program file in the payload that nobody has signed. Runs before the manifest records the files' hashes.
+        """Signs every program file in the payload that is not validly signed, except the files in KEPT. Runs before the manifest
+        records the files' hashes.
 
-        A file that carries its makers' signature is never re-signed, even when Windows no longer reports that signature as Valid
-        (an expired maker certificate shows as UnknownError); such files are listed in ``makers_kept`` and in the build summary."""
+        A listed file must be exactly the locked file and carry its makers' signature, before and after the signing, or the build
+        stops; when that signature does not validate now (an expired maker certificate shows as UnknownError) the file is named in
+        ``makers_kept`` and in the build summary. Every other program must be validly signed and timestamped afterwards, or the build
+        stops: no status of someone else's signature exempts a file, only the list does. A signature of someone else's that did not
+        validate and was replaced by ours is named in ``foreign_replaced`` and in the build summary."""
         payload = Path(payload)
+        rules = {entry["path"]: entry for entry in self.KEPT}
         files = sorted(p for p in payload.rglob("*") if p.is_file() and p.suffix.lower() in self.PROGRAMS)
-        before = self.statuses(files)
-        self.makers_kept = sorted(Path(info["path"]).relative_to(payload).as_posix() for info in before if self.makers_signature(info))
-        self.sign([Path(info["path"]) for info in before if info["status"] != "Valid" and not self.makers_signature(info)], metadata_dir)
-        left = [info for info in self.statuses(files) if self.sw.problem(info) is not None and not self.makers_signature(info)]
-        require(not left, "Program files still not signed and timestamped: " + ", ".join(Path(i["path"]).name for i in left[:5]))
+        names = [p.relative_to(payload).as_posix() for p in files]
+
+        def statuses():
+            found = self.statuses(files)
+            require(len(found) == len(files), "Windows did not report the signature of every program file")
+            return found
+
+        def check_kept(name, path, info):
+            rule = rules[name]
+            digest = sha(path)
+            require(digest == rule["sha256"], f"{name} is not the file whose makers' signature the build keeps (SHA-256 {digest}, "
+                    f"expected {rule['sha256']}). Change MAKERS_SIGNATURES_KEPT together with the lock.")
+            require(info.get("signer") == rule["signer"] and info["status"] not in ("NotSigned", "HashMismatch"),
+                    f"{name} does not carry the signature of {rule['signer']!r} that the build expects "
+                    f"(status {info['status']}, signer {info.get('signer')!r}).")
+
+        self.makers_kept, self.foreign_replaced, to_sign = [], [], []
+        for name, path, info in zip(names, files, statuses()):
+            if name in rules:
+                check_kept(name, path, info)
+                if info["status"] != "Valid":
+                    self.makers_kept.append(name)
+            elif info["status"] != "Valid":
+                if info.get("signer") and info["signer"] != self.publisher:
+                    self.foreign_replaced.append({"path": name, "status": info["status"], "signer": info["signer"]})
+                to_sign.append(path)
+        self.sign(to_sign, metadata_dir)
+        after = statuses()
+        for name, path, info in zip(names, files, after):
+            if name in rules:
+                check_kept(name, path, info)  # the signing did not touch it
+        left = [path for name, path, info in zip(names, files, after) if name not in rules and self.sw.problem(info) is not None]
+        require(not left, "Program files still not signed and timestamped: " + ", ".join(path.name for path in left[:5]))
 
 
 def find_makensis():
@@ -915,7 +959,56 @@ def run_makensis(makensis, script):
     return done.stdout
 
 
-def build(plan, output, cargo=None, sign=False, makensis=None):
+REPO_ROOT = Path(__file__).resolve().parent.parent
+
+
+def run_git(root, *args):
+    try:
+        return subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True, encoding="utf-8", errors="replace")
+    except OSError as exc:
+        raise Refusal("git could not be run, so the build cannot say which commit it is built from: " + str(exc)) from exc
+
+
+def committed_source(source, signing):
+    """The commit this build comes from. The program files must come from a clean checkout of this repository: nothing modified and
+    nothing new that git does not ignore (git status --porcelain prints nothing), and every program file in the plan tracked. A signed
+    build must also be on a commit tagged v + RELEASE, set before the build, so that the tag names the exact commit the installer was
+    built from. Returns (commit, tag), the tag being None for an unsigned build on an untagged commit."""
+    root = Path(source.get("root") or "").resolve()
+    require(os.path.normcase(str(root)) == os.path.normcase(str(REPO_ROOT)),
+            "The program files must come from the repository this script is in, so that the commit it records is theirs, not from: " + str(root))
+    status = run_git(root, "status", "--porcelain")
+    require(status.returncode == 0, "git could not read the state of the repository: " + (status.stderr or status.stdout).strip()[:300])
+    changed = [line for line in status.stdout.splitlines() if line.strip()]
+    require(not changed, "The repository has uncommitted changes, so the installer would not be built from a commit. Commit everything "
+            "(git status --porcelain must print nothing), then build. First lines:\n" + "\n".join(changed[:5]))
+    head = run_git(root, "rev-parse", "HEAD")
+    commit = head.stdout.strip()
+    require(head.returncode == 0 and re.fullmatch(r"[0-9a-f]{40}", commit), "git could not name the current commit")
+    listed = run_git(root, "ls-files", "-z")
+    require(listed.returncode == 0, "git could not list the tracked files: " + listed.stderr.strip()[:300])
+    tracked = set(listed.stdout.split("\0"))
+    outside = sorted(name for name in (source.get("files") or {}) if name not in tracked)
+    require(not outside, "Program files in the plan are not in the commit (git does not track them): " + ", ".join(outside[:5]))
+    tags = run_git(root, "tag", "--points-at", "HEAD").stdout.split()
+    tag = "v" + RELEASE if "v" + RELEASE in tags else None
+    require(tag or not signing, f"A signed build must come from a commit tagged v{RELEASE}, set before the build. The commit {commit[:7]} carries "
+            + (", ".join(tags) if tags else "no tag") + ".")
+    return commit, tag
+
+
+def keep_plan_copy(output, plan_raw):
+    """build-plan.json in the build folder, beside the build and never in the payload: the exact bytes of the plan file the build used.
+    Returns their SHA-256, or None when there is no plan file to keep."""
+    if plan_raw is None:
+        return None
+    with (Path(output) / "build-plan.json").open("xb") as stream:
+        stream.write(plan_raw)
+    return hashlib.sha256(plan_raw).hexdigest()
+
+
+def build(plan, output, cargo=None, sign=False, makensis=None, plan_raw=None):
+    """plan_raw is the input plan file's exact bytes; when given, a copy is kept in the build folder (build-plan.json)."""
     require(os.name == "nt", "Windows x64 build host required")
     signer = ArtifactSigner() if sign else None
     require(plan.get("schema") == "windows-internal-inputs-1", "Unrecognized input schema")
@@ -925,6 +1018,7 @@ def build(plan, output, cargo=None, sign=False, makensis=None):
     require(not output.exists(), "Build output already exists; choose a new directory")
     source = plan["source"]
     validate_source(source)
+    commit, tag = committed_source(source, sign)
     lock, lock_sha, lock_raw, python, prepared = prepare_runtime_inputs(plan)
     ocr = prepare_ocr_inputs(plan)
     runtime = lock["python"]
@@ -933,6 +1027,7 @@ def build(plan, output, cargo=None, sign=False, makensis=None):
             require(not getattr(parent.lstat(), "st_file_attributes", 0) & 1024 and not parent.is_symlink(),
                     "Output parent is a link or reparse point")
     output.mkdir(parents=True, exist_ok=False)
+    plan_file_sha = keep_plan_copy(output, plan_raw)
     payload = output / "payload"
     payload.mkdir()
     occupied = set()
@@ -987,7 +1082,7 @@ def build(plan, output, cargo=None, sign=False, makensis=None):
     # "product" is what the installer reads to know a folder holds an installed copy of this program (IsOurInstallation).
     require(RELEASE.split("-")[0] == APP_VERSION, "RELEASE must start with APP_VERSION")
     metadata = {"schema": "windows-internal-package-1", "product": PRODUCT_NAME, "release": RELEASE, "release_status": "internal-unqualified",
-                "redistribution_cleared": False, "version": APP_VERSION, "architecture": "x64",
+                "redistribution_cleared": False, "version": APP_VERSION, "architecture": "x64", "source_commit": commit,
                 "ai_enabled": False, "ocr_enabled": bool(ocr), "ocr_runtime_lock_sha256": ocr["sha256"] if ocr else "",
                 "python_version": runtime["version"],
                 "runtime_lock_sha256": lock_sha, "python_abi": runtime["abi"],
@@ -1020,6 +1115,9 @@ def build(plan, output, cargo=None, sign=False, makensis=None):
                "no_runtime_downloads": True, "publisher_authenticated": bool(signer),
                "signed_program_files": signer.signed if signer else 0,
                "makers_signatures_kept_not_validating_now": signer.makers_kept if signer else [],
+               "foreign_signatures_replaced": signer.foreign_replaced if signer else [],
+               "source_commit": commit, "source_tag": tag,
+               "build_plan_copy": "build-plan.json" if plan_file_sha else None, "build_plan_file_sha256": plan_file_sha,
                "source_plan_sha256": metadata["input_plan_sha256"]}
     write_new(output / "build-summary.json", json.dumps(summary, indent=2) + "\n")
     return summary
@@ -1035,8 +1133,9 @@ def main():
                         help="sign every unsigned program file, the uninstaller and the installer with Azure Artifact Signing (see scripts/sign_windows.py)")
     args = parser.parse_args()
     try:
-        result = build(json.loads(args.inputs.read_text(encoding="utf-8")), args.output.absolute(), regular(args.cargo) if args.cargo else None, sign=args.sign,
-                       makensis=regular(args.makensis) if args.makensis else None)
+        raw = args.inputs.read_bytes()  # read once: the copy kept in the build folder is exactly the plan that was used
+        result = build(json.loads(raw.decode("utf-8")), args.output.absolute(), regular(args.cargo) if args.cargo else None, sign=args.sign,
+                       makensis=regular(args.makensis) if args.makensis else None, plan_raw=raw)
     except (OSError, ValueError, KeyError, zipfile.BadZipFile, subprocess.SubprocessError) as exc:
         parser.exit(1, "The Windows package was not built: " + str(exc) + "\n")
     print(json.dumps(result, indent=2))

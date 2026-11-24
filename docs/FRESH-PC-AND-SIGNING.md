@@ -52,14 +52,25 @@ in `TESTING-TODO.md`: counsel's review, the WebView2 SDK licence text, and a rec
 `scripts/sign_windows.py`, with a trusted timestamp. A signature proves who published the file and that it has not changed since; it does
 not say the program is safe or accessible, and Windows SmartScreen still builds its reputation for a new publisher over time.
 
-**Makers' signatures are kept.** A program its makers already signed keeps that signature, including one that Windows no longer calls
-Valid because the maker's certificate has expired (it shows as `UnknownError`). Replacing such a signature is not harmless: in alpha 8 and
-alpha 9 the build replaced the signatures on `tesseract.exe` and `libtesseract-5.dll` (Universität Mannheim), and the re-signed
-`tesseract.exe` returned exit code 0 with no output on about 1 to 3 percent of launches, so scanned-page OCR failed at random. Only a file
-with no signature at all, one whose signature no longer matches the file (`HashMismatch`), or one with an invalid signature of ours is
-signed by the build. The files kept are listed in `build-summary.json` as `makers_signatures_kept_not_validating_now` (for the current
-locked inputs: exactly those two Tesseract files). `ArtifactSigner.sign_programs` in `scripts/package-windows.py` does this; `sign_windows.py`
-itself is unchanged because the other OpenStage tools share it.
+**Only two files keep their makers' signature, and the list is explicit.** `MAKERS_SIGNATURES_KEPT` in `scripts/package-windows.py` names them:
+`runtime/tesseract/tesseract.exe` and `runtime/tesseract/libtesseract-5.dll`, each with its SHA-256 (the same values as in
+`scripts/windows-ocr-runtime-lock.json`) and the makers' name on the certificate, "Universität Mannheim". Their makers' certificate expired
+on 2023-12-09, before the makers signed these files (the timestamps in the signatures are 2026-07-24), so Windows shows the signature as
+`UnknownError`. Replacing it is not harmless: in alpha 8 and alpha 9 the build replaced these two signatures, and the re-signed
+`tesseract.exe` returned exit code 0 with no output on about 1 to 3 percent of launches, so scanned-page OCR failed at random. The build
+keeps a listed file only if it is exactly the locked file and its signature still names the makers; otherwise it stops. Every other
+program file that is not already validly signed (Python's and Java's are) is signed by the build, and the build stops if any program
+outside the list is still not validly signed and timestamped afterwards: no status of someone else's signature exempts a file, only the
+list does. The kept files are named in `build-summary.json` as `makers_signatures_kept_not_validating_now`; any other file that carried
+someone else's signature that did not validate, and was signed over, is named as `foreign_signatures_replaced` (empty for the current
+locked inputs). When the Tesseract input in the lock changes (see `TESTING-TODO.md`), change the list with it; a test compares the two.
+`sign_windows.py` itself is unchanged because the other OpenStage tools share it.
+
+**Build from a committed, tagged tree.** The build refuses unless `git status --porcelain` prints nothing and every program file in the
+plan is tracked by git; with `--sign` it also needs the commit to carry the tag `v<RELEASE>`, set before the build, so the tag names the
+exact commit the installer comes from. `build-summary.json` and `package-manifest.json` record that commit as `source_commit`
+(the summary also names `source_tag`), and the plan file used is kept beside the summary as `build-plan.json` (its SHA-256 is
+`build_plan_file_sha256`).
 
 **What the owner needs.** A verified publisher identity at the signing service, `signtool.exe` from the Windows SDK (10.0.22621 or later),
 Microsoft's signing library, the .NET 8 runtime, and a sign-in. The account details are kept outside the repository (`dist/` is not
@@ -78,6 +89,7 @@ $env:OPENSTAGE_SIGN_ACCOUNT   = "<account name>"
 $env:OPENSTAGE_SIGN_PROFILE   = "<Public Trust certificate profile name>"
 $env:OPENSTAGE_SIGN_PUBLISHER = "<the name the signature must show>"
 # 4. Make the input plan once (scripts/make-windows-plan.py, see docs/WINDOWS-DISTRIBUTION.md), then build with signing.
+#    Commit everything and tag the commit v<RELEASE> first: the build refuses a tree git reports as changed, and --sign refuses an untagged commit.
 #    Run the builder as an ordinary script (not python -I): it imports sign_windows from beside itself.
 python scripts/package-windows.py --inputs <plan file> --output <new folder> --sign
 # 5. Check every file the installer carries and the installer itself.
@@ -94,6 +106,9 @@ $exe = "<install folder>\runtime\tesseract\tesseract.exe"; $failed = 0
 # 7. Three scans at once, four times over, with the installed program (uses a temporary data folder; your saved reviews are not touched).
 #    Give it a scanned PDF of at least six pages. Expect "PASS: every run finished." and exit code 0.
 powershell -ExecutionPolicy Bypass -File scripts\check-three-scans.ps1 -Pdf "<a scanned PDF>" -Rounds 4
+# 8. Sign out after every signing session, so no other program on this computer can sign as the publisher.
+#    Do it as soon as step 5 is done; steps 6 and 7 need no sign-in.
+az logout
 ```
 
 `scripts/check-three-scans.ps1` was tested on 2026-11-16: on the installed alpha 9 it reported 2 of 12 runs failed ("OCR did not complete", exit code 1);
