@@ -7,6 +7,20 @@ commits were made) and what is still open on GitHub (only GitHub Support can rem
 of the local repository and a mirror of GitHub with its pull-request refs) are in a `<backup folder>` and the scratch rewrite, its scripts and
 the checks in a `<scratch folder>`, both on the owner's PC and neither tracked.
 
+## November 27: the intermittent uninstall test failure (test helper only, local commit, not pushed)
+
+**Symptom.** In the `uninstall()` helper of `tests/test_windows_package.py` the uninstaller exited with code 0 and then deleting
+`uninstall.exe` failed with "Access is denied" (WinError 5): in 2 of 3 full runs of the November 24 code, 0 of 2 runs of the code before
+it, and 0 of 5 single runs of the failing test. **Cause.** A lock on `uninstall.exe` that outlasts the uninstaller, not the November 24
+uninstaller change. Measured with a loop (install or update, uninstall in place, delete): update install idle 0 of 40 first deletes
+failed; plain install idle 1 of 40 (released after 2.7 s); update install with all processors busy 12 of 40 (9 released after 5.2 to
+12.7 s, 3 still locked when the loop gave up at 15 s); plain install busy not finished. In 9 of the 12 no `uninstall.exe` process was
+running, so another program held the file: most likely the antivirus on this PC, which checks new unsigned programs (not proven).
+In the other 3 an `uninstall.exe` process was still listed (which copy is not known) and 2 of them were still locked at 15 s.
+**Fix.** The helper now retries the delete for up to 60 seconds before failing, with a comment giving this cause; the uninstaller and
+the installer are unchanged. A lock longer than 60 s still fails the test. The repro script was in a session's scratch folder and may be
+gone; the loop above is enough to rebuild it.
+
 ## November 24: the independent recheck's fixes (local commits, not pushed, nothing built or released)
 
 The security review's recheck of alpha 8 to 10 (its hand-off dated 2026-11-17) left five small fixes for this repository; they are made, with tests.

@@ -85,6 +85,9 @@ The full suite is expected to end with only the environment failures listed belo
   (3377 tests, about 14 minutes) with only the 8 environment failures: the 7 font tests stop with "Set PDF_REMEDIATOR_AMSFONTS_ARCHIVE to the reviewed amsfonts.zip",
   and the jar test needs the local OpenDataLoader jar to be configured (it reports "missing").
 - [ ] If you want those 8 to run: put the reviewed `amsfonts.zip` somewhere and set `PDF_REMEDIATOR_AMSFONTS_ARCHIVE` to its path, and set up the local jar as the project docs say.
+- [ ] `tests/test_windows_package.py`: after the uninstaller exits, deleting `uninstall.exe` can fail with "Access is denied" while another program, most likely the antivirus,
+  still holds it (5 to 13 seconds under load on one development computer). The test helper retries the delete for up to 60 seconds (`HANDOFF.md`, November 27). If it still
+  fails, note how long the lock lasted and whether an `uninstall.exe` process was still running.
 
 - [ ] One unexplained failure was seen twice on one development computer: a second scan of a long PDF, after a cancelled first scan, ended with `Cannot import stale evidence: Prepared PDF decision occurrence context changed`.
   It did not come back in 16 later attempts and is most likely the unstable-computer effect described above; if anyone sees it again on a healthy computer, keep the `runs` folder of that data directory (the refusal can be reproduced offline from the kept bundle). The page now says it in plain words and keeps the detail in brackets.

@@ -1235,7 +1235,20 @@ def uninstall(folder, delete_data=False):
     # itself, so the check removes uninstall.exe afterwards.
     switches = "/S /DELETEDATA" if delete_data else "/S"
     assert subprocess.run(f'"{folder / "uninstall.exe"}" {switches} _?={folder}', timeout=120, check=False).returncode == 0
-    (folder / "uninstall.exe").unlink()
+    # The uninstaller has exited, but another program can still hold uninstall.exe open for some seconds, so deleting it fails with
+    # "Access is denied" (WinError 5). Measured on the owner's PC (2026-11-24): with all processors busy the first delete failed in
+    # 12 of 40 tries, the lock lasting 5 to 13 seconds, and in 9 of the 12 no uninstall.exe process was running; most likely the
+    # antivirus checking a new unsigned program. Idle, it failed in 1 of 80. So the delete is retried for up to 60 seconds.
+    import time
+    deadline = time.monotonic() + 60
+    while True:
+        try:
+            (folder / "uninstall.exe").unlink()
+            break
+        except PermissionError:
+            if time.monotonic() >= deadline:
+                raise
+            time.sleep(0.5)
     if folder.is_dir() and not any(folder.iterdir()):
         folder.rmdir()
 
