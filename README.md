@@ -626,4 +626,4 @@ The OpenStage and Prism apps follow one rule for finding things on the computer:
 - **Apps are found where they are installed**: in Windows' installed apps list, or in the app's own per-user folder (`%LOCALAPPDATA%\<app name>`). Never on `PATH`.
 - **Runtimes ship inside the app's own installer** (Node.js, Python, a speech engine). Nothing has to be installed separately, and an installed app never falls back to a copy it finds on `PATH`.
 
-PDF Remediator uses no shared pieces. Its Java, Python, Tesseract and veraPDF ship inside its installer (`runtime\`); the Microsoft Visual C++ runtime is the one thing it asks Windows for.
+PDF Remediator uses no shared pieces. Its Java, Python, Tesseract and veraPDF ship inside its installer (`runtime\`). It asks Windows for two free Microsoft components that it does not carry itself: the Visual C++ Redistributable (x64, version 14.51.36247.0 or newer), which Setup checks for, and the WebView2 Runtime (part of Windows 11 and current Windows 10), which the program window checks for when it opens. For either one that is missing, Setup or the program says so and offers Microsoft's page; nothing is downloaded for you.

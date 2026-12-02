@@ -72,6 +72,8 @@ exact commit the installer comes from. `build-summary.json` and `package-manifes
 (the summary also names `source_tag`), and the plan file used is kept beside the summary as `build-plan.json` (its SHA-256 is
 `build_plan_file_sha256`).
 
+**One-click build (since 1.0.0).** `scripts/BUILD SIGNED PDF REMEDIATOR RELEASE.bat` does the steps below from a clean checkout of the release tag: it checks the tools and the tag, makes the input plan, asks for the update key's password and for the Azure sign-in, builds and signs, signs out, checks the result and says IT WORKED or IT DID NOT WORK with the reason. Started with the word CHECK after its name it stops before the password, the sign-in and the build. The steps below stay the manual way.
+
 **What the owner needs.** A verified publisher identity at the signing service, `signtool.exe` from the Windows SDK (10.0.22621 or later),
 Microsoft's signing library, the .NET 8 runtime, and a sign-in. The account details are kept outside the repository (`dist/` is not
 tracked); they are passed in the environment variables `OPENSTAGE_SIGN_ENDPOINT`, `OPENSTAGE_SIGN_ACCOUNT` and `OPENSTAGE_SIGN_PROFILE`.

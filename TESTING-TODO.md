@@ -185,6 +185,12 @@ are the parts that are a person's, a second computer's, or the owner's decision.
   using `scripts\check-three-scans.ps1`. Not run.
 - [ ] **Install alpha 10 over alpha 9 on the owner's PC** (the silent steps used for alpha 8 and 9 work), then look at the signature of `uninstall.exe` (Jason Wrench, timestamped) and run `check-three-scans.ps1` there too.
 
+**1.0.0 (prepared 2026-12-01; not built)**
+
+- [ ] **Build and sign 1.0.0 (the owner).** Double-click `BUILD SIGNED PDF REMEDIATOR RELEASE.bat` (desktop). It needs the update key's password and the Azure sign-in, and signs out afterwards. Note the installer's SHA-256 and size from its last lines; keep the build folder.
+- [ ] **Publish 1.0.0.** Push the commit and the tag `v1.0.0` together (the tag is still local), make the release from `docs/release-notes/1.0.0.md` with the SHA-256 added, upload the installer and its checksum file, then update the hub catalog.
+- [ ] **Install 1.0.0 over alpha 10 and test it**, then the fresh-install test and the Smart App Control test below (still open from alpha 10).
+
 **Distribution (list item 2)**
 
 - [ ] **Fresh-PC install test.** Follow `docs/FRESH-PC-AND-SIGNING.md`, section 1, on a PC or a virtual machine restored from a clean

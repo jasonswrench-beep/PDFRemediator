@@ -1,3 +1,35 @@
+## December 1: PDF Remediator 1.0.0 prepared (nothing built, nothing signed, nothing published)
+
+The Suite 1.0 rule: every app's next signed release is 1.0.0. This round prepared that release and built nothing.
+**Source.** The version is 1.0.0 in `pyproject.toml`, `src/pdf_remediator/__init__.py`, `APP_VERSION` and `RELEASE` in `scripts/package-windows.py`
+(`RELEASE` is `1.0.0`, no pre-release suffix), `scripts/windows-launcher/Cargo.toml` and its `Cargo.lock` entry, and `app.manifest` (`1.0.0.0`);
+`cargo metadata --locked --offline` still accepts the lock. The program is otherwise the alpha 10 program: the changes since alpha 10 are the
+build-script and uninstaller fixes recorded in the November 24 and 27 sections below and the README wording fix (L2 of the security recheck: the
+README now names both Microsoft components the program asks Windows for, the Visual C++ Redistributable and the WebView2 Runtime, not only one).
+`docs/release-notes/1.0.0.md` holds the release notes (written before the build, so they carry no hash; the build writes the checksum file).
+`.gitignore` now allows `docs/release-notes/*.md`; `.gitattributes` gives `*.bat` Windows line endings.
+**The release-note drafts in `dist/` were dropped, not applied.** They corrected the published alpha 8 and alpha 10 notes on GitHub; editing
+published notes is public and unasked, and 1.0.0 supersedes both. Their one lasting fact (the Tesseract makers' certificate had already expired
+when they signed those two files) is in the 1.0.0 notes. The files stay in `dist/` (untracked).
+**The one-click build.** `scripts/BUILD SIGNED PDF REMEDIATOR RELEASE.bat` (a copy sits on the owner's desktop). It sets its own tool PATH,
+makes or reuses a clean checkout of the tag it names (`$tag`, `v1.0.0`) in `C:\Dev\PDFRemediator-release-build`, stops unless that checkout is at the
+tagged commit with nothing uncommitted and the version is the same in seven places and the release notes exist, runs
+`sign_windows.py --ready`, makes the input plan from the checkout (`make-windows-plan.py`, inputs in `C:\Dev\PDFR-build-inputs`; OpenDataLoader,
+veraPDF and the models come from the alpha 10 build's payload or an installed copy), asks for the hub's update key password (the hub catalog that
+lists PDF Remediator is signed with it after publishing; the program itself has no update key) with the hub's own hidden prompt and checks it,
+runs `az login` (the owner signs in), builds with `package-windows.py --sign` into a new `C:\Dev\PDFR-build-1.0.0-<time>`, signs out with
+`az logout`, then checks the result on its own (build summary: built, publisher authenticated, commit and tag, exactly the two Tesseract files keep
+their makers' signature, no foreign signature replaced; the installer's signature valid, timestamped, by the expected publisher; the checkout
+unchanged) and writes `PDF-Remediator-Setup.exe.sha256.txt`. It ends with a green IT WORKED or a red IT DID NOT WORK with a Why line. Started with
+the word `CHECK` after its name it does everything except the password, the sign-in, the build and the signing (the plan is really made, then
+deleted). `PDFR_RELEASE_NO_PAUSE=1` skips the final pause (for tests); `PDFR_RELEASE_TAG` picks another tag, only with `CHECK`.
+**Tag and push.** The commit is pushed to `main`. The tag `v1.0.0` stays local until the release is published (`CLAUDE.md` rule 3), because a pushed
+tag can never move and the build may still show a fault in this file or the source; push the commit and the tag together when publishing.
+**Not done:** the build, the signing, the publishing, the fresh-install test, the Smart App Control test; the manifest still says
+`release_status` `internal-unqualified` (an internal label the builder writes, left as it is). Tests run this round (no installer compiled or
+installed): `tests/test_updates.py`, `tests/test_make_windows_plan.py` and `tests/test_windows_package.py` without the 20 tests that compile or run an
+installer: 227 passed.
+
 ## November 17: history rewritten (read this before using a commit hash from the notes below)
 
 At the owner's order the history was rewritten once and force-pushed: every commit now has the one identity, the `Co-Authored-By` trailer lines are gone,

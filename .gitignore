@@ -46,11 +46,15 @@
 !/docs/
 /docs/*
 !/docs/*.md
+!/docs/release-notes/
+/docs/release-notes/*
+!/docs/release-notes/*.md
 !/scripts/
 /scripts/*
 !/scripts/*.py
 !/scripts/*.sh
 !/scripts/check-three-scans.ps1
+!/scripts/BUILD SIGNED PDF REMEDIATOR RELEASE.bat
 !/scripts/test-web-assets.cjs
 !/scripts/test-plain-evidence.cjs
 !/scripts/e2e-browser.cjs
