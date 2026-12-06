@@ -16,7 +16,7 @@ PROFILE = sidecar.ARTIFACT_STRUCTURE_INVENTORY_PROFILE
 
 def artifact_pdf(path, *, root_role="Document", section_role="Sect", image_only=False,
                  figure_text=False, shared_stream=False, nested_marks=False,
-                 actual_text=False, figure_id=False):
+                 actual_text=False, figure_id=False, figure_k_array=None):
     """Two-page source with real text and one independently markable graphic.
 
     Standard Helvetica is a fixture convenience, not a font-embedding claim.
@@ -50,6 +50,8 @@ def artifact_pdf(path, *, root_role="Document", section_role="Sect", image_only=
         document.K=pikepdf.Array(groups)
         if actual_text:figures[0].ActualText='Replacement content must remain meaningful'
         if figure_id:figures[0].ID='source-figure-id'
+        # The shape the program's own tagging writes: the Figure's MCIDs as an array ([1], or more for a shared figure).
+        if figure_k_array is not None:figures[0].K=pikepdf.Array(figure_k_array)
         if image_only:
             page=pdf.pages[0]; image=pdf.make_stream(bytes([32,64,160])*4)
             image.Type=pikepdf.Name.XObject; image.Subtype=pikepdf.Name.Image; image.Width=2; image.Height=2; image.ColorSpace=pikepdf.Name.DeviceRGB; image.BitsPerComponent=8
@@ -112,6 +114,24 @@ def test_decorative_marking_preserves_paint_and_text_and_reconciles_only_owned_r
         ops=list(pikepdf.parse_content_stream(pdf.pages[0]))
         assert any(str(i.operator)=='BMC' and str(i.operands[0])=='/Artifact' for i in ops)
         assert all('/MCID' not in i.operands[1] or int(i.operands[1]['/MCID'])!=1 for i in ops if str(i.operator)=='BDC')
+
+
+def test_a_leaf_figure_whose_one_mcid_is_written_as_an_array_can_be_marked_decorative(tmp_path):
+    # PDF Remediator's own tagging writes /K [n] for a logo; that is one leaf Figure with one direct page MCID.
+    path=artifact_pdf(tmp_path/'source.pdf',figure_k_array=[1]); old=path.read_bytes(); data=decisions(path)
+    item=choose(data,'figure-purpose'); assert item['structural_eligible'] and item['allowed_values']==['Figure','Artifact']
+    accept(item,'Artifact'); destination,receipt=apply(path,data,tmp_path)
+    assert receipt['changed']==[item['id']] and path.read_bytes()==old
+    assert compare_fidelity(path,destination)['status']=='pass'
+    with pikepdf.open(destination) as pdf:
+        assert [str(n.S) for n in pdf.Root.StructTreeRoot.K[0].K[0].K]==['/H1','/P']
+        assert pdf.Root.StructTreeRoot.ParentTree.Nums[1][1] is None
+
+
+def test_a_figure_array_with_more_than_one_kid_is_still_read_only(tmp_path):
+    path=artifact_pdf(tmp_path/'source.pdf',figure_k_array=[1,2]); item=choose(decisions(path),'figure-purpose')
+    assert not item['structural_eligible'] and item['allowed_values']==['Figure']
+    assert any('one leaf Figure' in limit for limit in item['structural_limitations'])
 
 
 def test_role_only_changes_existing_containers_without_reparenting_children(tmp_path):

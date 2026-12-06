@@ -263,7 +263,8 @@ def inventory(pdf,*,cancel=None,analysis=None,proof_unavailable=False,base_rows=
         if text_contexts and not row['context_text']:
             snippets=[text_contexts.get((r['page'],r['mcid']),'') for r in refs if r.get('stream')=='page']
             if snippets and all(snippets):
-                row['context_text']=' '.join(snippets)[:500]
+                from .sidecar import join_snippets
+                row['context_text']=join_snippets(snippets)[:500]
                 row['context_text_source']='MCID-matched selectable text (bounded snippet; inspect the whole passage).'
                 row['context_sha256']=graph._digest({k:v for k,v in row.items() if k not in {'id','value','status','context_sha256'}})
                 row['id']=f'language:passage-language:{ident}:{page}:{row["context_sha256"][:16]}'

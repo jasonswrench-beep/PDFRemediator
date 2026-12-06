@@ -307,9 +307,15 @@ def _page_text_chars(text_page, number, page_result, cancel, state, link_index):
             run = None
             continue
         identity = (cast(obj, c_void_p).value if obj else None, color)
-        if run is None or run['identity'] != identity:
+        # A word can be split over text objects (a producer starts a new one to adjust spacing): the next character of the
+        # same color, straight after the last one on the same line, continues the run, so a sample is never half a word.
+        continues = (run is not None and run['rgb'] == color and run['last'] == index - 1
+                     and abs((box[1] + box[3]) - (run['last_box'][1] + run['last_box'][3])) / 2
+                     < max(1.0, (run['last_box'][3] - run['last_box'][1]) / 2))
+        if run is None or (run['identity'] != identity and not continues):
             run = {'identity': identity, 'rgb': color, 'text': '', 'box': box, 'characters': 0}
             runs.append(run)
+        run['identity'], run['last'], run['last_box'] = identity, index, box
         run['characters'] += 1
         if len(run['text']) < LIMITS['sample_characters']:
             run['text'] += char

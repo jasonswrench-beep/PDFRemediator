@@ -319,6 +319,10 @@ def _analyse(pdf, cancel=None):
             limits = list(global_problems)
             r = item["refs"]
             k = node.get("/K")
+            # The program's own tagging writes a leaf Figure's one MCID as a one-item array ([0]); that is the same leaf
+            # as a bare MCID, so it is read through. Any other array (several kids) still needs source repair.
+            if isinstance(k, pikepdf.Array) and len(k) == 1:
+                k = k[0]
             leaf = (isinstance(k, int) and not isinstance(k, bool) and k >= 0 or
                     (_dict(k) and isinstance(k.get("/MCID"), int) and not isinstance(k.get("/MCID"), bool)
                      and k["/MCID"] >= 0 and "/K" not in k and "/Stm" not in k

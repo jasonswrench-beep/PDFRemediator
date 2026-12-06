@@ -134,6 +134,17 @@ def test_chromatic_text_unlike_the_body_colour_is_a_candidate_with_evidence(tmp_
     assert result['counts']['colored_text_candidates'] == 1
 
 
+def test_a_word_split_over_two_text_objects_is_one_whole_sample(tmp_path):
+    # A producer may start a new text object inside a word to adjust spacing: "Befor" then "e" right after it.
+    content = (text(40, 700, 'Body text that sets the dominant colour of this page and is long') +
+               text(40, 680, 'Another black line of the body text for the count') +
+               text(40, 660, 'Befor', GREEN) + text(68.68, 660, 'e', GREEN) +
+               text(40, 640, 'Shift', GREEN))
+    result = screen(source_pdf(tmp_path, content))
+    row = result['findings'][0]
+    assert row['samples'] == ['Before', 'Shift'] and row['run_count'] == 2 and row['character_count'] == 11
+
+
 def test_a_difference_that_is_mostly_hue_is_labelled_hue_only(tmp_path):
     body, other = (90, 90, 90), (160, 60, 60)
     assert ratio(body, other) < 3

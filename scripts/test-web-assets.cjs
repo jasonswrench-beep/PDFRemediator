@@ -909,7 +909,7 @@ test('DOM/HTTP doubles: opening saved same-subject occurrences renders each note
   await openSavedReview(result);
   assert.equal(result.nodes.get('group-choice').value, 'figures');
   assertSavedNotes(result, saved.manual_items.slice(0, 2));
-  assert.equal(result.nodes.get('review-count').textContent, '1 pending · 0 approved checks');
+  assert.equal(result.nodes.get('review-count').textContent, '1 review check pending · 0 approved');
   assert.deepEqual(result.requests.map(request => request.url), [
     '/api/dashboard', '/api/workspaces/' + saved.workspace_id,
     '/api/workspaces/' + saved.workspace_id + '/page?kind=original&page=1',

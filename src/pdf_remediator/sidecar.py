@@ -106,6 +106,37 @@ def _inventory_cancel(cancel):
         raise InterruptedError("Decision inventory or application cancelled")
 
 
+class Snippet(str):
+    """A marked-content item's text, with where it starts and ends on the page: (box, whether the text reaches that edge
+    without a space), or None. It is an ordinary string everywhere else."""
+    def __new__(cls, text, first=None, last=None):
+        made = super().__new__(cls, text)
+        made.first, made.last = first, last
+        return made
+
+
+def join_snippets(parts):
+    """Join the text of consecutive marked-content items, with a space only where the page shows one: a producer may
+    give each piece of one word (each letter, even) its own item."""
+    out = ""
+    for index, part in enumerate(parts):
+        previous = parts[index - 1] if index else None
+        last, first = getattr(previous, "last", None), getattr(part, "first", None)
+        joined = bool(out and last and first and last[0] and first[0] and last[1] and first[1] and _same_word(last[0], first[0]))
+        out = (out + part) if joined else (out + " " + part).strip()
+    return out
+
+
+def _same_word(last, box):
+    """Whether a text object at `box` continues the word of the one at `last` (each left, bottom, right, top, the ink's
+    bounds): on the same line (their heights overlap or touch) and starting less than 0.4 of the taller one's height after
+    the other ends. A space with the letters' own margins is about half that height or more, the gap between two letters of
+    one word well under it."""
+    height = max(1e-6, last[3] - last[1], box[3] - box[1])
+    same_line = max(last[1], box[1]) - min(last[3], box[3]) < 0.25 * height
+    return same_line and -height < box[0] - last[2] < 0.4 * height
+
+
 def _marked_text_contexts(path, cancel=None):
     """Bounded existing text from unambiguous direct page-object MCID marks.
 
@@ -123,7 +154,7 @@ def _marked_text_contexts(path, cancel=None):
                 textpage = None
                 try:
                     textpage = page.get_textpage()
-                    found, blocked, reliable = {}, set(), True
+                    found, blocked, reliable, placed, starts = {}, set(), True, {}, {}
                     for index, obj in enumerate(page.get_objects(max_depth=1, textpage=textpage)):
                         total += 1
                         if index % 256 == 0:
@@ -155,9 +186,22 @@ def _marked_text_contexts(path, cancel=None):
                         if not text or "\x00" in text:
                             blocked.add(mcid)
                             continue
-                        found[mcid] = (found.get(mcid, "") + " " + text).strip()[:500]
+                        # A producer may split one word over several text objects (one per letter, or per kerned piece):
+                        # a space goes between two objects only where the page shows one, as a gap or a new line.
+                        try:
+                            box = [float(v) for v in obj.get_bounds()]
+                        except (OSError, RuntimeError, ValueError, TypeError):
+                            box = None
+                        raw = obj.extract()
+                        before, last = found.get(mcid, ""), placed.get(mcid)
+                        joined = bool(before and last and last[1] and box and not raw[:1].isspace() and _same_word(last[0], box))
+                        found[mcid] = ((before + text) if joined else (before + " " + text)).strip()[:500]
+                        placed[mcid] = (box, not raw[-1:].isspace())
+                        if mcid not in starts:
+                            starts[mcid] = (box, not raw[:1].isspace())
                     if reliable:
-                        contexts.update({(number + 1, mcid): text for mcid, text in found.items() if mcid not in blocked})
+                        contexts.update({(number + 1, mcid): Snippet(text, starts.get(mcid), placed.get(mcid))
+                                         for mcid, text in found.items() if mcid not in blocked})
                     if total > 100000:
                         break
                 finally:
@@ -371,7 +415,7 @@ def _inventory(pdf, inventory_profile=LEGACY_INVENTORY_PROFILE, *, cancel=None, 
                 if not label_key and not limitations and text_contexts and all(ref.get("stream") == "page" for ref in refs):
                     parts = [text_contexts.get((ref.get("page"), ref.get("mcid")), "") for ref in refs]
                     if all(parts):
-                        snippet = " ".join(parts)[:500]
+                        snippet = join_snippets(parts)[:500]
                 display = {"context_text": str(node.get(label_key, ""))[:500] if label_key else snippet,
                            "context_text_source": label_key or ("MCID-matched selectable text (bounded snippet; inspect the full page)." if snippet else "No embedded text label or unambiguous selectable-text snippet; inspect the exact page and content references."),
                            "structural_eligible": not limitations,

@@ -1,3 +1,23 @@
+## December 6: five display fixes found while filming the course (pushed; nothing built, the 1.0.0 tag not moved)
+
+Filming the PDF Remediator video course on the 1.0.0 program showed five display faults. All five are fixed in source; no installer was built and
+`v1.0.0` still names the 1.0.0 commit, so these fixes reach people only in the next release.
+1. **Decorative figures read as needing source repair.** The program's own tagging writes a leaf Figure's one MCID as a one-item array (`/K [0]`).
+   `structure_edits._analyse` now reads that the same as a bare MCID, so such a figure can be marked decorative; an array with more than one kid is
+   still read-only. Tests in `tests/test_artifact_structure.py`.
+2. **Color findings split words.** A word printed over two text objects ("Befor" + "e") gave two samples. `color_meaning._page_text_chars` now
+   continues a run when the next character has the same color, comes straight after the last one and sits on the same line. Test in
+   `tests/test_color_meaning.py`.
+3. **Heading and passage text split letters** ("Maple S tr eet"). Text printed in several objects was joined with spaces. `sidecar.py` now keeps
+   each marked-content snippet's first and last box (`Snippet`) and `join_snippets` joins two pieces without a space when they touch on the same
+   line; `_marked_text_contexts` does the same inside one MCID, and `language_edits.py` uses `join_snippets` for passage context. Tests in
+   `tests/test_snippet_joining.py`. Because the context text changes, a heading or passage decision saved by 1.0.0 whose fingerprint includes that
+   text may show again as pending in a reopened review.
+4. **The review count looked wrong after applying edits.** The count is of review checks, which applying document edits does not change. It now
+   says "N review checks pending · M approved" ("1 review check" for one; `scripts/test-web-assets.cjs` expects it) and has a tooltip saying document edits are counted on their own tab.
+5. **A new screen opened scrolled down.** Opening a document or going Home kept the old scroll position; both now start at the top
+   (`globalThis.scrollTo?.(0,0)`, which does nothing in the test harness's page stand-in).
+
 ## December 1: PDF Remediator 1.0.0 prepared (nothing built, nothing signed, nothing published)
 
 The Suite 1.0 rule: every app's next signed release is 1.0.0. This round prepared that release and built nothing.
