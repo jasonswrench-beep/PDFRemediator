@@ -154,8 +154,16 @@ def build_java(out, downloads, verapdf_tree, odl_tree):
     jars = sorted((verapdf_tree / "bin").glob("*.jar")) + [odl_tree / "jar/opendataloader-pdf-cli.jar"]
     needed = set()
     for jar in jars:
-        answer = subprocess.run([home / "bin/jdeps", "--print-module-deps", "--ignore-missing-deps", "--multi-release", "25", jar],
+        # veraPDF's CLI is one merged jar that carries JAXB's own module-info.class, so jdeps would take the whole jar for the
+        # module java.xml.bind and stop on its missing requirements. Read the classes from an unpacked copy without module-info.
+        classes = Path(tempfile.mkdtemp(prefix="jdeps-"))
+        with zipfile.ZipFile(jar) as archive:
+            for member in archive.namelist():
+                if member.endswith(".class") and not member.endswith("module-info.class"):
+                    archive.extract(member, classes)
+        answer = subprocess.run([home / "bin/jdeps", "--print-module-deps", "--ignore-missing-deps", "--multi-release", "25", classes],
                                 capture_output=True, text=True)
+        shutil.rmtree(classes, ignore_errors=True)
         print(f"jdeps {jar.name}: {answer.stdout.strip()} {answer.stderr.strip()[:500]}", flush=True)
         require(answer.returncode == 0, "jdeps could not read " + jar.name)
         needed.update(part for part in answer.stdout.strip().split(",") if part)

@@ -104,8 +104,6 @@ jobs:
           python3 --version
 
       - name: Build the runtime (Python, Java, veraPDF, OpenDataLoader, Tesseract)
-        env:
-          PDFR_MAC_REPORT_LOCK_DIFFERENCES: "1" # while the Mac lock is first made; removed once it is complete
         run: python3 scripts/mac/build-runtime.py "$RUNTIME" --downloads build/mac/downloads
 
       - name: What the Temurin JDK's own java is entitled to (for comparison with Entitlements-java.plist)

@@ -104,7 +104,7 @@
       "documents/veraPDFPDFAConformanceCheckerGUI.pdf": "a8bcc81e8582dc8adf013aebd1586a5e441de3d194e42356bdff69dde373d225",
       "plugins/README.txt": "dbb2af809853f02227277bb79bbbeeb552b8d718483b8dc94b703acaa1aac789"
     },
-    "mac_launcher": null,
+    "mac_launcher": "ea4d7949a4c9e5939e3419d03f9610920f1d7b761bc5599a38facbddea28ae09",
     "note": "Installed by veraPDF's own installer, unattended, with the same two packs as on Windows. Every file but the launcher script must equal the Windows lock's file. The installer writes the Unix launcher script verapdf in place of verapdf.bat; PDF Remediator never runs either (validation.py starts Java itself), the file only marks the tree."
   },
   "odl": {
