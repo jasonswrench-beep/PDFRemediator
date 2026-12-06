@@ -196,6 +196,11 @@ def build_verapdf(out, downloads, java_home):
     (work / "auto.xml").write_text(AUTO_INSTALL.format(path=target), encoding="utf-8")
     run([java_home / "bin/java", "-Djava.awt.headless=true", "-jar", installers[0], work / "auto.xml"])
     destination = out / "verapdf"
+    # veraPDF writes its config folder the first time it runs. That must happen here, at build time: inside the signed app it would
+    # be a write into the app. It is started the way PDF Remediator starts it (validation.py), asking only for its version.
+    run([java_home / "bin/java", "-XX:+IgnoreUnrecognizedVMOptions", "--add-exports=java.base/sun.security.pkcs=ALL-UNNAMED",
+         f"-Dapp.repo={target / 'bin'}", f"-Dapp.home={target}", f"-Dbasedir={target}", "-classpath",
+         f"{target / 'etc'}:{target / 'bin'}/*", "org.verapdf.apps.GreenfieldCliWrapper", "--version"])
     differing = []
     for relative, expected in lock["files"].items():
         source = target / relative
