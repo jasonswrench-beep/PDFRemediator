@@ -4,7 +4,7 @@ Everything a program can check is checked by tests (see `tests/` and `scripts/te
 needs a human: judgement, a real assistive technology, or a computer that is not this one. Tick a box and add the date and who did it when it is done; do not
 delete a line that was never checked.
 
-Last updated 2026-11-16 (the section "Development-list round of 2026-11-16" is new).
+Last updated 2026-12-06 (the section "The Mac version" is new).
 
 ## Test runs on an unstable computer
 
@@ -52,6 +52,36 @@ The full suite is expected to end with only the environment failures listed belo
   Runtime and offer Microsoft's page, instead of opening.
 - [ ] **Windows SmartScreen.** The installer is unsigned; check what a first-time user sees and that the note's wording matches.
 - [ ] **Relaunch after the program was killed** (not stopped): start it again; it should recover from the stale session file.
+
+## The Mac version (needs a real Apple-silicon Mac; started 2026-12-06)
+
+The Mac app is built and checked only on GitHub's Mac (`.github/workflows/mac.yml`): there the bundled Python, Java, veraPDF,
+OpenDataLoader and Tesseract start from inside the app, a small PDF is checked and a scanned page is read, the service starts and
+stops, and nothing inside the signed app changes. None of that is a person using it. Nothing below has been tried on a real Mac.
+How to get the test copy: open the run's page (Actions > Mac app), download the `PDF-Remediator-test-...-mac-apple-silicon.dmg`
+artifact, unzip it, and double-click the .dmg.
+
+- [ ] **Install and first start.** Drag PDF Remediator to Applications, open it from Applications. It should open with no
+  "unidentified developer" or "damaged" warning (it is signed and notarized), show its own window, and the start page.
+- [ ] **macOS version.** The app says it needs macOS 15 (Sequoia) or later, because the only Apple-silicon pikepdf 10.17.0 wheel
+  needs macOS 15. On macOS 14 it should refuse to open with the Mac's own message. (Decision for the owner: keep macOS 15, or
+  build pikepdf for an older macOS.)
+- [ ] **A real document, end to end.** Choose a PDF from Documents, Desktop or Downloads (the Mac asks once for each folder;
+  allow it), run it, open the review, save a result with the Save panel. Then the same with OCR on a scanned PDF.
+- [ ] **VoiceOver.** With VoiceOver on (Command-F5): the window, the start page, a review and the alerts (the "not saved" alert
+  on closing, an error alert) should be read; Tab and the arrow keys reach every control; the Save panel is usable.
+- [ ] **Keyboard and menus.** Command-C, Command-V, Command-A and Command-Z work in the page's text fields; Command-W and
+  Command-Q close the window and stop the service (with unsaved changes in a review, the alert asks first and Return keeps it open).
+- [ ] **Stop application** on the page closes the window; closing the window leaves no `python3` or `java` running
+  (Activity Monitor).
+- [ ] **Two accounts on one Mac.** Saved reviews are in /Users/Shared/PDF Remediator. Make a review as one account, log in as a
+  second account, open PDF Remediator: the second account should see the review and be able to open, change and delete it.
+  (GitHub's Mac checks that a second account can add, change and delete files there; it cannot check the app as that account.)
+  Known limit: if both accounts have the app open at once (fast user switching), the second opens the first account's running
+  service, and closing either window stops it for both.
+- [ ] **Links** in the page (help, licences, Check for updates) open in the default browser, not in the app's window.
+- [ ] **Updating.** Drag a newer copy over the old one in Applications: the saved reviews in /Users/Shared stay.
+- [ ] **The app's look:** the icon in the Dock and Finder, the window size, Light and Dark appearance.
 
 ## Judgement about documents (always a person)
 

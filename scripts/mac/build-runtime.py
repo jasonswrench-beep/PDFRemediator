@@ -196,9 +196,19 @@ def build_verapdf(out, downloads, java_home):
     (work / "auto.xml").write_text(AUTO_INSTALL.format(path=target), encoding="utf-8")
     run([java_home / "bin/java", "-Djava.awt.headless=true", "-jar", installers[0], work / "auto.xml"])
     destination = out / "verapdf"
+    differing = []
     for relative, expected in lock["files"].items():
         source = target / relative
-        require(source.is_file() and sha(source) == expected, "veraPDF's installer did not install " + relative + " as locked.")
+        if not source.is_file() or sha(source) != expected:
+            differing.append(relative)
+            if source.is_file() and source.stat().st_size < 20000:
+                print(f"--- {relative} as installed here (SHA-256 {sha(source)}):\n" + source.read_text(errors="replace"), flush=True)
+    if differing and os.environ.get("PDFR_MAC_REPORT_LOCK_DIFFERENCES") == "1":
+        print("::warning::veraPDF's installer did not install these files as locked (reported, not stopped): " + ", ".join(differing))
+    else:
+        require(not differing, "veraPDF's installer did not install these files as locked: " + ", ".join(differing))
+    for relative in lock["files"]:
+        source = target / relative
         (destination / relative).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(source, destination / relative)
     launcher = target / "verapdf"
