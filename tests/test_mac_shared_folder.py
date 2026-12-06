@@ -37,7 +37,8 @@ def test_making_it_again_adds_nothing(tmp_path):
 def test_a_folder_that_cannot_be_written_is_explained(tmp_path, monkeypatch):
     folder = tmp_path / 'PDF Remediator'
     folder.mkdir()
-    monkeypatch.setattr(shared_folder.os, 'getuid', lambda: os.getuid() + 1)  # as if another account had made it
+    uid = os.getuid()
+    monkeypatch.setattr(shared_folder.os, 'getuid', lambda: uid + 1)  # as if another account had made it
     monkeypatch.setattr(shared_folder.os, 'access', lambda path, mode: False)
     with pytest.raises(shared_folder.SharedFolderError, match='Get Info'):
         shared_folder.ensure(folder)

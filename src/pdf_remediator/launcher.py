@@ -69,7 +69,7 @@ def describe_exit_code(code):
     """In plain words, how a program that has ended did so, from the number it ended with. An unrecognised number is still given, in the form Windows' own messages use."""
     if code is None:return 'It was still running.'
     if code == 0:return 'It ended normally, with code 0.'
-    if os.name != 'nt' and code < 0:
+    if os.name != 'nt' and -128 < code < 0:  # a signal; a large negative number is a Windows status read as signed
         try:name=signal.Signals(-code).name
         except ValueError:return 'It was stopped by signal %d.'%(-code)
         return 'It was stopped by %s (signal %s).'%(_SIGNALS.get(name,'the signal '+name),name) if name in _SIGNALS else 'It was stopped by the signal %s.'%name

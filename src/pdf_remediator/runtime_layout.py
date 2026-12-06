@@ -29,11 +29,13 @@ def python_site(python):
     """The site-packages folder of the Python whose program is python. The path is used as given: on the Mac a venv's bin/python3
     is a link to the base Python, and following it would leave the venv."""
     python = Path(python)
+    windows_root = python.parent.parent if python.parent.name.casefold() == 'scripts' else python.parent
     if WINDOWS:
-        root = python.parent
-        if root.name.casefold() == 'scripts':
-            root = root.parent
-        return root / 'Lib/site-packages'
+        return windows_root / 'Lib/site-packages'
     root = python.parent.parent
     found = sorted(root.glob('lib/python3.*/site-packages'), key=lambda path: [int(x) for x in path.parent.name[6:].split('.') if x.isdigit()])
-    return found[-1] if found else root / 'lib' / f'python{sys.version_info[0]}.{sys.version_info[1]}' / 'site-packages'
+    if found:
+        return found[-1]
+    if python.suffix.casefold() == '.exe' and (windows_root / 'Lib/site-packages').is_dir():
+        return windows_root / 'Lib/site-packages'  # a Windows-laid-out runtime read from elsewhere (as the tests do)
+    return root / 'lib' / f'python{sys.version_info[0]}.{sys.version_info[1]}' / 'site-packages'
