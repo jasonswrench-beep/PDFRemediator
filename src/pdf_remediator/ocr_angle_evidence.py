@@ -26,10 +26,9 @@ def digest(path):
 
 
 def runtime_font(ocr_python):
-    root = Path(ocr_python).resolve().parent
-    if root.name.lower() == 'scripts':
-        root = root.parent
-    return root / 'Lib/site-packages/ocrmypdf/data/NotoSans-Regular.ttf'
+    from .runtime_layout import WINDOWS, python_site
+    python = Path(ocr_python).resolve() if WINDOWS else Path(ocr_python).absolute()
+    return python_site(python) / 'ocrmypdf/data/NotoSans-Regular.ttf'
 
 
 def glyph_mapping(words, font_path):

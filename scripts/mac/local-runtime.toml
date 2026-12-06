@@ -1,0 +1,15 @@
+# PDF Remediator's settings in the Mac app (Contents/Resources/app/local-runtime.toml). Paths are inside the app, except
+# project_root: the folder every account on this Mac shares, where the saved reviews are (output/review-app).
+[runtime]
+project_root = "/Users/Shared/PDF Remediator"
+java_home = "runtime/java"
+odl_jar = "runtime/odl/jar/opendataloader-pdf-cli.jar"
+validator_cli = "runtime/verapdf/verapdf"
+ocr_mode = "off"
+ocr_python = "runtime/python/bin/python3"
+tesseract_dir = "runtime/tesseract"
+preserve_painting = true
+allow_tag_regrouping = false
+repair_source_mappings = false
+# The Check for updates button: "manual" (only when clicked) or "off".
+update_check = "manual"

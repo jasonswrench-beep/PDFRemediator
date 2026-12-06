@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- The Java programs (runtime/java/bin/* and lib/jspawnhelper), which run veraPDF and OpenDataLoader. Java's just-in-time compiler
+     writes machine code into memory it then runs (MAP_JIT), which the hardened runtime forbids without allow-jit. The signed
+     workflow shows the need: it re-signs a copy of java without this entitlement and records that it then cannot start. Nothing
+     else is allowed: library validation stays on (every Java library is signed by the same team), and there is no
+     allow-unsigned-executable-memory, which the JIT does not need on Apple silicon. -->
+<plist version="1.0">
+<dict>
+	<key>com.apple.security.cs.allow-jit</key>
+	<true/>
+</dict>
+</plist>

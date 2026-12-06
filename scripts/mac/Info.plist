@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- The Mac app's Info.plist. scripts/mac/make_app.sh puts the version in place of @VERSION@ and the minimum macOS in place of
+     @MINIMUM_MACOS@. The identifier must never change once a version is published: the Mac keeps the person's folder permissions
+     against it. -->
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>en</string>
+	<key>CFBundleDisplayName</key>
+	<string>PDF Remediator</string>
+	<key>CFBundleName</key>
+	<string>PDF Remediator</string>
+	<key>CFBundleExecutable</key>
+	<string>pdf-remediator</string>
+	<key>CFBundleIdentifier</key>
+	<string>org.openstage.pdf-remediator</string>
+	<key>CFBundleIconFile</key>
+	<string>AppIcon</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>@VERSION@</string>
+	<key>CFBundleVersion</key>
+	<string>@VERSION@</string>
+	<key>LSMinimumSystemVersion</key>
+	<string>@MINIMUM_MACOS@</string>
+	<key>LSApplicationCategoryType</key>
+	<string>public.app-category.productivity</string>
+	<key>LSArchitecturePriority</key>
+	<array>
+		<string>arm64</string>
+	</array>
+	<key>NSHighResolutionCapable</key>
+	<true/>
+	<key>NSSupportsAutomaticGraphicsSwitching</key>
+	<true/>
+	<!-- The window shows the program's own private service at http://127.0.0.1; nothing else is loaded over plain HTTP. -->
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
+	<!-- What the Mac says when PDF Remediator first opens a PDF the person chose in one of these places. -->
+	<key>NSDocumentsFolderUsageDescription</key>
+	<string>PDF Remediator opens the PDFs you choose in Documents and saves the repaired copies you ask for. Your originals are never changed.</string>
+	<key>NSDesktopFolderUsageDescription</key>
+	<string>PDF Remediator opens the PDFs you choose on the Desktop and saves the repaired copies you ask for. Your originals are never changed.</string>
+	<key>NSDownloadsFolderUsageDescription</key>
+	<string>PDF Remediator opens the PDFs you choose in Downloads and saves the repaired copies you ask for. Your originals are never changed.</string>
+	<key>NSRemovableVolumesUsageDescription</key>
+	<string>PDF Remediator opens the PDFs you choose on this drive and saves the repaired copies you ask for. Your originals are never changed.</string>
+	<key>NSNetworkVolumesUsageDescription</key>
+	<string>PDF Remediator opens the PDFs you choose on this network drive and saves the repaired copies you ask for. Your originals are never changed.</string>
+	<key>NSHumanReadableCopyright</key>
+	<string>Copyright 2026 Jason S. Wrench and the PDF Remediator contributors. Apache License 2.0.</string>
+</dict>
+</plist>

@@ -65,6 +65,10 @@
 !/scripts/windows-runtime-lock.json
 !/scripts/windows-ocr-runtime-lock.json
 !/scripts/windows-native-lock.json
+!/scripts/mac/
+/scripts/mac/__pycache__/
+!/scripts/mac-launcher/
+/scripts/mac-launcher/target/
 !/.github/
 /.github/*
 !/.github/workflows/

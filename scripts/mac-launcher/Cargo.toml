@@ -1,0 +1,28 @@
+[package]
+name = "pdf-remediator-mac-launcher"
+version = "1.0.0"
+edition = "2021"
+publish = false
+license = "Apache-2.0"
+description = "PDF Remediator's own program window on the Mac: starts the local service and shows it, and stops it when the window closes."
+
+[[bin]]
+name = "pdf-remediator"
+path = "src/main.rs"
+
+# The same window libraries, at the same versions, as the Windows program window (scripts/windows-launcher); on the Mac wry draws
+# the page with the system's own WebKit (WKWebView). The Mac's own dialogs and menus come through objc2.
+[dependencies]
+tao = { version = "=0.37.2", default-features = false, features = ["rwh_06"] }
+wry = { version = "=0.57.2", default-features = false, features = ["os-webview"] }
+objc2 = "0.6"
+objc2-foundation = "0.3"
+objc2-app-kit = "0.3"
+libc = "0.2"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

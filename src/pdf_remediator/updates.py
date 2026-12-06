@@ -46,10 +46,15 @@ def label(text):
 
 def installed_release(project_root):
     """The exact release of this installed copy, which the package records in its manifest; None when the copy was not installed by
-    PDF Remediator's setup (for example a source checkout)."""
-    try:
-        manifest = json.loads((Path(project_root) / "package-manifest.json").read_text(encoding="utf-8"))
-    except (OSError, ValueError):
+    PDF Remediator's setup (for example a source checkout). The manifest is in the project folder; the Mac app keeps its saved work
+    in a folder of its own (project_root), so there the manifest is found beside the program's own source folder instead."""
+    for folder in dict.fromkeys((Path(project_root), Path(__file__).resolve().parents[2])):
+        try:
+            manifest = json.loads((folder / "package-manifest.json").read_text(encoding="utf-8"))
+            break
+        except (OSError, ValueError):
+            continue
+    else:
         return None
     release = manifest.get("release") if isinstance(manifest, dict) else None
     return release if parse_version(release) else None

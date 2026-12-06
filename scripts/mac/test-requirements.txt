@@ -1,0 +1,5 @@
+# Test-only packages for the Mac workflow's run of the app's own tests with the app's own Python (never shipped in the app).
+# The versions are pyproject.toml's [test] extra; charset-normalizer, packaging, pluggy and pygments are already in the runtime.
+pytest==9.1.1 --hash=sha256:37a86b45efb9a47a61a36449063e8e18d0cab3161329fc099eb21783169c4f0c
+iniconfig==2.3.0 --hash=sha256:f631c04d2c48c52b84d0d0549c99ff3859c98df65b3101406327ecc7d53fbf12
+reportlab==5.0.1 --hash=sha256:1c36e6bb0e71780c72331eba60da7f602e8d4389a8723825af71342e49d791e8

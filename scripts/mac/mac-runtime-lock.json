@@ -1,0 +1,594 @@
+{
+  "schema": "mac-runtime-lock-1",
+  "selection_date": "2026-12-06",
+  "limits": "Exact inputs of the Apple-silicon Mac runtime of PDF Remediator. The build checks every SHA-256 here and refuses anything else. Not a release, notarization or fresh-Mac clearance.",
+  "python": {
+    "implementation": "cpython",
+    "version": "3.14.10",
+    "abi": "cp314",
+    "architecture": "aarch64-apple-darwin",
+    "filename": "cpython-3.14.10+20261201-aarch64-apple-darwin-install_only.tar.gz",
+    "origin": "https://github.com/astral-sh/python-build-standalone/releases/download/20261201/cpython-3.14.10%2B20261201-aarch64-apple-darwin-install_only.tar.gz",
+    "sha256": "ade4bddbbe48904b26c1ac6fd2f54e68e6a33c90ff8dc3f2d45e441a8a950937",
+    "licence": "CPython: PSF-2.0. The build recipes of python-build-standalone are MPL-2.0 and are not shipped. Bundled libraries: OpenSSL (Apache-2.0), SQLite (public domain), libffi (MIT), XZ (0BSD), zstd (BSD-3-Clause), mpdecimal (BSD-2-Clause), expat (MIT), bzip2 (bzip2 licence), libb2 (CC0); readline is the Mac's own libedit (BSD), _dbm is the Mac's own ndbm. Tcl/Tk, tkinter, _dbm, idlelib, the build configuration, ensurepip, pip and the headers are removed from the runtime (see removed).",
+    "removed": [
+      "bin/idle3",
+      "bin/idle3.14",
+      "bin/pip",
+      "bin/pip3",
+      "bin/pip3.14",
+      "bin/pydoc3",
+      "bin/pydoc3.14",
+      "bin/python3-config",
+      "bin/python3.14-config",
+      "include",
+      "share",
+      "lib/pkgconfig",
+      "lib/tcl9",
+      "lib/tcl9.0",
+      "lib/tk9.0",
+      "lib/itcl4.3.8",
+      "lib/thread3.0.6",
+      "lib/libtcl9.0.dylib",
+      "lib/libtcl9tk9.0.dylib",
+      "lib/python3.14/tkinter",
+      "lib/python3.14/idlelib",
+      "lib/python3.14/turtledemo",
+      "lib/python3.14/turtle.py",
+      "lib/python3.14/ensurepip",
+      "lib/python3.14/lib-dynload/_tkinter.cpython-314-darwin.so",
+      "lib/python3.14/lib-dynload/_dbm.cpython-314-darwin.so",
+      "lib/python3.14/config-3.14-darwin"
+    ],
+    "removed_after_wheels": [
+      "lib/python3.14/site-packages/pip",
+      "lib/python3.14/site-packages/pip-*.dist-info"
+    ]
+  },
+  "java": {
+    "version": "25.0.5+8",
+    "vendor": "Eclipse Temurin",
+    "jdk": {
+      "filename": "OpenJDK25U-jdk_aarch64_mac_hotspot_25.0.5_8.tar.gz",
+      "origin": "https://github.com/adoptium/temurin25-binaries/releases/download/jdk-25.0.5%2B8/OpenJDK25U-jdk_aarch64_mac_hotspot_25.0.5_8.tar.gz",
+      "sha256": "36dc14d797aaff6d89aab302cd053fdba6207dfdcf772052fa7b023a94b0e857"
+    },
+    "jmods": {
+      "filename": "OpenJDK25U-jmods_aarch64_mac_hotspot_25.0.5_8.tar.gz",
+      "origin": "https://github.com/adoptium/temurin25-binaries/releases/download/jdk-25.0.5%2B8/OpenJDK25U-jmods_aarch64_mac_hotspot_25.0.5_8.tar.gz",
+      "sha256": "7a6f29625e7df123f33ad8b0d2253fc2d786bad74fe34c1f36346ee676abed53"
+    },
+    "modules": [
+      "java.base",
+      "java.compiler",
+      "java.datatransfer",
+      "java.desktop",
+      "java.instrument",
+      "java.logging",
+      "java.management",
+      "java.naming",
+      "java.net.http",
+      "java.prefs",
+      "java.scripting",
+      "java.security.jgss",
+      "java.sql",
+      "java.transaction.xa",
+      "java.xml",
+      "java.xml.crypto",
+      "jdk.charsets",
+      "jdk.crypto.cryptoki",
+      "jdk.localedata",
+      "jdk.unsupported",
+      "jdk.zipfs"
+    ],
+    "note": "A smaller Java made with jlink from the Temurin JDK and its jmods: the modules above, which must include every module jdeps reports for the veraPDF and OpenDataLoader jars (the build checks). Licence GPL-2.0 with the Classpath Exception, the same Java the Windows package carries."
+  },
+  "verapdf": {
+    "version": "1.30.3",
+    "filename": "verapdf-greenfield-1.30.3-installer.zip",
+    "origin": "https://software.verapdf.org/releases/1.30/verapdf-greenfield-1.30.3-installer.zip",
+    "sha256": "b512bf24945503a33fc10738ecffc1f2dccaaf8593a448e94ee9ac86a9559a59",
+    "packs": [
+      "veraPDF CLI",
+      "veraPDF Documentation"
+    ],
+    "files": {
+      "bin/cli-1.30.3.jar": "19f6edd5c92841a38d9b3b018a555b7ba173b13e4e0d29edecc232e5ba6c1d70",
+      "config/app.xml": "b6a6b59a5d65331165cc25c180b4f4c5429662d49d722cedd7566380d9638690",
+      "config/features.xml": "254868f002e3560c109041d5cc7c7ff2dd54e72da514a352550eb45db5713321",
+      "config/fixer.xml": "3753d2f6fd1905e6b352135a96aa63a5b211a1c7e0227065d33b03ba6f461309",
+      "config/plugins.xml": "823a82fd9ad77cb4eb2331d16954fd05d77af1318416b623fe265aafde899e12",
+      "config/validator.xml": "63a33026fc59e9afcca7294c7be13f2376082840fe8d23ddfdaad9958c2facb3",
+      "documents/README.md": "d3788b9621d19d60a310895091c2f4a1dd184bb11caac387d8292f5a995de4da",
+      "documents/RELEASENOTES.md": "c6c466668efbbc07138c72409aaa99936ea5c6564118ff9c2cdb9570225dfb52",
+      "documents/veraPDFPDFAConformanceCheckerGUI.pdf": "a8bcc81e8582dc8adf013aebd1586a5e441de3d194e42356bdff69dde373d225",
+      "plugins/README.txt": "dbb2af809853f02227277bb79bbbeeb552b8d718483b8dc94b703acaa1aac789"
+    },
+    "mac_launcher": null,
+    "note": "Installed by veraPDF's own installer, unattended, with the same two packs as on Windows. Every file but the launcher script must equal the Windows lock's file. The installer writes the Unix launcher script verapdf in place of verapdf.bat; PDF Remediator never runs either (validation.py starts Java itself), the file only marks the tree."
+  },
+  "odl": {
+    "version": "2.5.13",
+    "filename": "opendataloader-pdf-cli-2.5.13.zip",
+    "origin": "https://github.com/opendataloader-project/opendataloader-pdf/releases/download/v2.5.13/opendataloader-pdf-cli-2.5.13.zip",
+    "sha256": "138f6412e806b4a75be2992fc65fbf039ef0a5bc3a1c3685faeda8930c2a3cd6",
+    "rename": {
+      "opendataloader-pdf-cli-2.5.13.jar": "jar/opendataloader-pdf-cli.jar"
+    },
+    "omit": [
+      "README.md"
+    ],
+    "files": {
+      "LICENSE": "c95bae1d1ce0235ecccd3560b772ec1efb97f348a79f0fbe0a634f0c2ccefe2c",
+      "NOTICE": "5d9c19bfdbbf656c87869f597b8629517d27c4affdf3e71b14e19a14c2e2ef8b",
+      "THIRD_PARTY/THIRD_PARTY_LICENSES.md": "15548dc24e1c5d15f555c7722cab4511731349dc7f0a985118f6c80d861f874f",
+      "THIRD_PARTY/THIRD_PARTY_NOTICES.md": "6243b7f22b05d64f26e7054c962b3a533569d9ea0150eb039134541acb1ab021",
+      "THIRD_PARTY/licenses/BSD-2-Clause.txt": "899a602282b8e3085f0dd1421e3d4a6ef537668313d0d7a3cf7698022819d485",
+      "THIRD_PARTY/licenses/BSD-3-Clause.txt": "ae5bf88e0ad930207a994ba1424dceb2bba3e1483b3798cb3f788f10f8a77baf",
+      "THIRD_PARTY/licenses/Blue-Oak-1.0.0.txt": "1ef5ab464a61269e15091ec7d9051816d2d3cdfcf5cbce08ec946a8a3b88c397",
+      "THIRD_PARTY/licenses/CDDL-1.1.txt": "3bfd43ab4907bea3d1ef92182d597861c2c416b2a4ef0e8da7db158464dd0278",
+      "THIRD_PARTY/licenses/EDL-1.0.txt": "e3fe5edd5fa9bece2dab2b55d46f5ac84210926491cf75e1509fc33942afffea",
+      "THIRD_PARTY/licenses/EPL-1.0.txt": "098b3fd2812d344c5faeec8d9ffb9db174d8692dc8d3cd47d21e10a1c02a562e",
+      "THIRD_PARTY/licenses/EPL-2.0.txt": "3081913d69927288c6dee7e252983cd7417976af2d01523bbb29ae44c943b68e",
+      "THIRD_PARTY/licenses/ISC.txt": "260388fb81a77170616fd360a3d456a1b43a9d66afe64855d0f282a89e41c238",
+      "THIRD_PARTY/licenses/LICENSE-JJ2000.txt": "8ad49eb08cb75e23568091a26e265b47f421262daf51157e41f502bcdac8fb9b",
+      "THIRD_PARTY/licenses/MIT.txt": "24f09d6d1dc1534b8efcaca939ddec1969cac255471aae25d299ab8e81ada29f",
+      "THIRD_PARTY/licenses/MPL-2.0.txt": "08617a171e5657b0c9991649f3feb0e8912dd8df5bbb8a7acc3a35f1f4c71d1c",
+      "THIRD_PARTY/licenses/PSF-2.0.txt": "60af9ef7d9cc2e13cf65e7f1afabe64b9eec606210d357a9b6d16df17ed56037",
+      "THIRD_PARTY/licenses/Plexus Classworlds License.txt": "650b8a5f0573e05782df8029076d2f620f243d3c20214291cc49397b0ef8fa15",
+      "jar/opendataloader-pdf-cli.jar": "48ed84b5bf28e6ba82b8f37771fa5604b1f864bf529543910c8825a68965210c"
+    }
+  },
+  "tesseract": {
+    "version": "5.5.3",
+    "note": "Built from source for arm64: Tesseract (Apache-2.0) and Leptonica (BSD-2-Clause) with libpng, libjpeg-turbo and libtiff, all linked statically into the one tesseract program; zlib is the Mac's own. No training tools, no ICU, Pango, Cairo, libarchive or curl.",
+    "sources": [
+      {
+        "name": "libjpeg-turbo",
+        "version": "3.2.1",
+        "filename": "libjpeg-turbo-3.2.1.tar.gz",
+        "origin": "https://github.com/libjpeg-turbo/libjpeg-turbo/releases/download/3.2.1/libjpeg-turbo-3.2.1.tar.gz",
+        "sha256": "c27ad72a68da151177929aa969ae773a2da5ac2af9ce946079314fdac8cece7f",
+        "licence": "IJG and BSD-3-Clause"
+      },
+      {
+        "name": "libpng",
+        "version": "1.6.59",
+        "filename": "libpng-1.6.59.tar.xz",
+        "origin": "https://download.sourceforge.net/libpng/libpng-1.6.59.tar.xz",
+        "sha256": "d80dd2a38a37f803cb9b6ac7b14bd6e74ddc3b654780a8380bdf93523fdb4389",
+        "licence": "libpng-2.0"
+      },
+      {
+        "name": "libtiff",
+        "version": "4.7.2",
+        "filename": "tiff-4.7.2.tar.xz",
+        "origin": "https://download.osgeo.org/libtiff/tiff-4.7.2.tar.xz",
+        "sha256": "4996f0c4f93094719b1ca5c6279b20e588773ba8a247533e486416fb662ddb88",
+        "licence": "libtiff"
+      },
+      {
+        "name": "leptonica",
+        "version": "1.87.0",
+        "filename": "leptonica-1.87.0.tar.gz",
+        "origin": "https://github.com/DanBloomberg/leptonica/releases/download/1.87.0/leptonica-1.87.0.tar.gz",
+        "sha256": "c73363397f96eb1295602bf44d708a994ad42046c791bf03ea0505d829bdb6a7",
+        "licence": "BSD-2-Clause"
+      },
+      {
+        "name": "tesseract",
+        "version": "5.5.3",
+        "filename": "tesseract-5.5.3.tar.gz",
+        "origin": "https://github.com/tesseract-ocr/tesseract/archive/refs/tags/5.5.3.tar.gz",
+        "sha256": "9218e62793116d42a9f6d14cd9348518b27f382096eea3d0f2d1a24616bb5884",
+        "licence": "Apache-2.0"
+      }
+    ],
+    "models": [
+      {
+        "filename": "eng.traineddata",
+        "origin": "https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/87416418657359cb625c412a48b6e1d6d41c29bd/eng.traineddata",
+        "sha256": "7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2",
+        "version": "87416418657359cb625c412a48b6e1d6d41c29bd"
+      },
+      {
+        "filename": "osd.traineddata",
+        "origin": "https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/87416418657359cb625c412a48b6e1d6d41c29bd/osd.traineddata",
+        "sha256": "9cf5d576fcc47564f11265841e5ca839001e7e6f38ff7f7aacf46d15a96b00ff",
+        "version": "87416418657359cb625c412a48b6e1d6d41c29bd"
+      },
+      {
+        "filename": "LICENSE",
+        "origin": "https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/87416418657359cb625c412a48b6e1d6d41c29bd/LICENSE",
+        "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+        "version": "87416418657359cb625c412a48b6e1d6d41c29bd"
+      },
+      {
+        "filename": "README.md",
+        "origin": "https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/87416418657359cb625c412a48b6e1d6d41c29bd/README.md",
+        "sha256": "22fee9835bff02fb7013aa9786a2144ae3d4c219083089375985a62808e7215e",
+        "version": "87416418657359cb625c412a48b6e1d6d41c29bd"
+      }
+    ],
+    "data_files": {
+      "doc/AUTHORS": {
+        "sha256": "720862b7253993b348fe15f37ed6e0d4feb0fc8df8324284d75975d54dd29923",
+        "source": "AUTHORS"
+      },
+      "doc/LICENSE": {
+        "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+        "source": "LICENSE"
+      },
+      "doc/README.md": {
+        "sha256": "35ca53a67a2895ebdc2cf6777fc5808c1b0c5df650b896b79c82b2c4a004bd76",
+        "source": "README.md"
+      },
+      "tessdata/configs/alto": {
+        "sha256": "23a038ff290c7471a1a8aa4b5d23e310b0bf49f718480dad6b619a7d06eca330",
+        "source": "tessdata/configs/alto"
+      },
+      "tessdata/configs/ambigs.train": {
+        "sha256": "717e534fd4330ed3f9bdb006f0465aa2633cca866786a8f8d469dbd4b01c10c2",
+        "source": "tessdata/configs/ambigs.train"
+      },
+      "tessdata/configs/api_config": {
+        "sha256": "2929bc0f1d2ba77f28cfc230f7b835b2b54038c0f9d2e8e4c5ada43803c999fd",
+        "source": "tessdata/configs/api_config"
+      },
+      "tessdata/configs/bigram": {
+        "sha256": "65e6583abc617a34d4091285181f2493d312c296a85629ac3c092d3b93b6e554",
+        "source": "tessdata/configs/bigram"
+      },
+      "tessdata/configs/box.train": {
+        "sha256": "a421355e3488bf3fdfc14a1bdcca08c6f6414ec92c53f0eea22317c868c1a623",
+        "source": "tessdata/configs/box.train"
+      },
+      "tessdata/configs/box.train.stderr": {
+        "sha256": "3e62cd37d2383abf0c6dfa5ba39fd1187fcff6856c4f4f27ea1554cb4c1874d2",
+        "source": "tessdata/configs/box.train.stderr"
+      },
+      "tessdata/configs/digits": {
+        "sha256": "e757d95bb1e51444860ea10d7f2c8bb8a0c9c4ccc58a0e8c67e8dc2933a56e2e",
+        "source": "tessdata/configs/digits"
+      },
+      "tessdata/configs/get.images": {
+        "sha256": "28c774c157a2f48d835a1d58f5a35dd70106c136e176572ee43bbf46f3d65c92",
+        "source": "tessdata/configs/get.images"
+      },
+      "tessdata/configs/hocr": {
+        "sha256": "d6a7ec7c5143317a59fce2393054f6b7a8261824b934e7426fdd24febc929ad6",
+        "source": "tessdata/configs/hocr"
+      },
+      "tessdata/configs/inter": {
+        "sha256": "46303bf83668e446f4966d1ebf7418ad9f0c5e08836bc59d98cae3bbfc3aee9d",
+        "source": "tessdata/configs/inter"
+      },
+      "tessdata/configs/kannada": {
+        "sha256": "7d34fec99283142a3a22d157dc5cc8824b93ee923e576e6bfd1b026039c2e8f0",
+        "source": "tessdata/configs/kannada"
+      },
+      "tessdata/configs/linebox": {
+        "sha256": "eb0279527b009a53432a9e1dde85bf42814901393546bc365bb61837f83355c9",
+        "source": "tessdata/configs/linebox"
+      },
+      "tessdata/configs/logfile": {
+        "sha256": "5eed5e41e5fbbf0862836c0e4cda7821f8e08441645858ec6821ab41d926e195",
+        "source": "tessdata/configs/logfile"
+      },
+      "tessdata/configs/lstm.train": {
+        "sha256": "3d1f8e5ab4e41467fdd938dc4d266eea081b477f8d74ab6b198dd1d854b5301c",
+        "source": "tessdata/configs/lstm.train"
+      },
+      "tessdata/configs/lstmbox": {
+        "sha256": "61255d1b7c9df76b673ff43d2d91cda7f4c3c2e7d7f0643a71b212739833017e",
+        "source": "tessdata/configs/lstmbox"
+      },
+      "tessdata/configs/lstmdebug": {
+        "sha256": "62d40d7a7d80315e10cdca2561d2ddf2981f53dfdbd567513b04d36f3add7f4e",
+        "source": "tessdata/configs/lstmdebug"
+      },
+      "tessdata/configs/makebox": {
+        "sha256": "a8fe20a2bc9ff1e9e8ed06d56845336c978627b8e965600abd63f1f412c18ffe",
+        "source": "tessdata/configs/makebox"
+      },
+      "tessdata/configs/page": {
+        "sha256": "6e4b43f27a77124e66c87fce8de518ff81e918d3cc36fe71a3d01179c1856a07",
+        "source": "tessdata/configs/page"
+      },
+      "tessdata/configs/pdf": {
+        "sha256": "54d56e81dfefe289b0d2e4c7bc9bbe662711f5b8255c128b73bcd66efb6bba1a",
+        "source": "tessdata/configs/pdf"
+      },
+      "tessdata/configs/quiet": {
+        "sha256": "8a93fad8251f61b5f17b8628203a0e068c71e0907cd63012ab22afb7b560fce3",
+        "source": "tessdata/configs/quiet"
+      },
+      "tessdata/configs/rebox": {
+        "sha256": "73ca35d7d71084fb88e2eb9a5c53ad91682754b3aecb918dece7591ec22a0b26",
+        "source": "tessdata/configs/rebox"
+      },
+      "tessdata/configs/strokewidth": {
+        "sha256": "ffb140aadd3e26d0d9b3b355d592b50cff8b2c3ce0394b4a6de4fabc1c0942c9",
+        "source": "tessdata/configs/strokewidth"
+      },
+      "tessdata/configs/tsv": {
+        "sha256": "59d079bb75d8b3d7c839a3564580cb559e362c93a9d70f234e421c0c3e767e04",
+        "source": "tessdata/configs/tsv"
+      },
+      "tessdata/configs/txt": {
+        "sha256": "9bcbdbe285fd3a024be563cb237751ceb3435d86610e231f08894023321af5d7",
+        "source": "tessdata/configs/txt"
+      },
+      "tessdata/configs/unlv": {
+        "sha256": "1b02e7801de71f0757a26ba6d749e9182a0d9971929966bebb67f99db8733f40",
+        "source": "tessdata/configs/unlv"
+      },
+      "tessdata/configs/wordstrbox": {
+        "sha256": "9d1787cdce085ad36dc9d6ba6b2702ac262beaf06a0bb4a0b84355f6458261e5",
+        "source": "tessdata/configs/wordstrbox"
+      },
+      "tessdata/pdf.ttf": {
+        "sha256": "c7845420925a23d88ed830a63957b8af85a66a8daf8d9fc90e843673b2ef1a59",
+        "source": "tessdata/pdf.ttf"
+      },
+      "tessdata/tessconfigs/batch": {
+        "sha256": "d91107c3a8c1c311b00c64aee56cbce4d48894c6e5762165f1ec7871c7b7bf4e",
+        "source": "tessdata/tessconfigs/batch"
+      },
+      "tessdata/tessconfigs/batch.nochop": {
+        "sha256": "5acabb534cfd4fd8fe111c854955e1ffa9390619ef43775b1a5fbaf5283f68bb",
+        "source": "tessdata/tessconfigs/batch.nochop"
+      },
+      "tessdata/tessconfigs/matdemo": {
+        "sha256": "d098cdf6ffe691ccc9dfa4490603f6ae33cdd313010cedfa50007ebde3ddd2d0",
+        "source": "tessdata/tessconfigs/matdemo"
+      },
+      "tessdata/tessconfigs/msdemo": {
+        "sha256": "0ed753a05ea60766f4269d81873b6390e937ea2df1758de91c57db7e92429555",
+        "source": "tessdata/tessconfigs/msdemo"
+      },
+      "tessdata/tessconfigs/nobatch": {
+        "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+        "source": "tessdata/tessconfigs/nobatch"
+      },
+      "tessdata/tessconfigs/segdemo": {
+        "sha256": "7ec19f77f8c76b4dfb33ec8b13e11d7685ae5c9cf6eca4e7333cce0513ddac56",
+        "source": "tessdata/tessconfigs/segdemo"
+      }
+    },
+    "data_note": "Files copied from the Tesseract source into the runtime, with the same SHA-256 as the Windows runtime's copies (scripts/windows-ocr-runtime-lock.json)."
+  },
+  "wheels": [
+    {
+      "name": "annotated-types",
+      "version": "0.8.0",
+      "filename": "annotated_types-0.8.0-py3-none-any.whl",
+      "origin": "https://files.pythonhosted.org/packages/99/91/8acff4f5e50511b911bbccb72b8628a49c68ce14148cd9f6431094859a90/annotated_types-0.8.0-py3-none-any.whl",
+      "sha256": "f072f4d804ea359e4eaf198b1af7a8b0943881a87f31bb764f8bf219bb9419e0"
+    },
+    {
+      "name": "attrs",
+      "version": "26.1.0",
+      "filename": "attrs-26.1.0-py3-none-any.whl",
+      "origin": "https://files.pythonhosted.org/packages/64/b4/17d4b0b2a2dc85a6df63d1157e028ed19f90d4cd97c36717afef2bc2f395/attrs-26.1.0-py3-none-any.whl",
+      "sha256": "c647aa4a12dfbad9333ca4e71fe62ddc36f4e63b2d260a37a8b83d2f043ac309"
+    },
+    {
+      "name": "cffi",
+      "version": "2.1.1",
+      "filename": "cffi-2.1.1-cp314-cp314-macosx_11_0_arm64.whl",
+      "origin": "https://files.pythonhosted.org/packages/b3/a9/9db617d05d7367c1ad0ab00b3aa6e6f9281edd689b4ee9ea0e5a84e89c97/cffi-2.1.1-cp314-cp314-macosx_11_0_arm64.whl",
+      "sha256": "661c298b4821edebead0c91edd2b00374d67ad7c5a1f7a91d4442633b79d6a72"
+    },
+    {
+      "name": "charset-normalizer",
+      "version": "3.5.2",
+      "filename": "charset_normalizer-3.5.2-cp314-cp314-macosx_10_15_universal2.whl",
+      "origin": "https://files.pythonhosted.org/packages/7c/8a/40db9aa9f5907bb0e6f8b6d64064bf8852fb33d4b813ff9414911df7647c/charset_normalizer-3.5.2-cp314-cp314-macosx_10_15_universal2.whl",
+      "sha256": "fcff63213e8e6e47770541a4607175404f47cbb3ebea7b6058cc82d524a0e424"
+    },
+    {
+      "name": "cryptography",
+      "version": "50.0.2",
+      "filename": "cryptography-50.0.2-cp311-abi3-macosx_11_0_arm64.whl",
+      "origin": "https://files.pythonhosted.org/packages/e5/56/d194340cc4a57535e82e1bee9e89667ac4b7c13b5d3f59686deae3094dd5/cryptography-50.0.2-cp311-abi3-macosx_11_0_arm64.whl",
+      "sha256": "fa8f5efb344d6908a1ce62f4a24e2e5780f825d6f53f5f50ec5ffacac72936cb"
+    },
+    {
+      "name": "defusedxml",
+      "version": "0.7.1",
+      "filename": "defusedxml-0.7.1-py2.py3-none-any.whl",
+      "origin": "https://files.pythonhosted.org/packages/07/6c/aa3f2f849e01cb6a001cd8554a88d4c77c5c1a31c95bdf1cf9301e6d9ef4/defusedxml-0.7.1-py2.py3-none-any.whl",
+      "sha256": "a352e7e428770286cc899e2542b6cdaedb2b4953ff269a210103ec58f6198a61"
+    },
+    {
+      "name": "fonttools",
+      "version": "4.67.0",
+      "filename": "fonttools-4.67.0-cp314-cp314-macosx_10_15_universal2.whl",
+      "origin": "https://files.pythonhosted.org/packages/25/5b/c418f48918e40ef8c3f0f555567fe013c0c8058a8afa8040d6baeec80683/fonttools-4.67.0-cp314-cp314-macosx_10_15_universal2.whl",
+      "sha256": "846982e89b1861d6c9d7fcd6567aec3fa5a10ad313e7f2076045fcd339cfbd8e"
+    },
+    {
+      "name": "fpdf2",
+      "version": "2.8.9",
+      "filename": "fpdf2-2.8.9-py3-none-any.whl",
+      "origin": "https://files.pythonhosted.org/packages/41/16/42cc18bba1561692a235fd232b38947e54f059150065d43d631b57a0085a/fpdf2-2.8.9-py3-none-any.whl",
+      "sha256": "6e1d94af6d6311950a23dec7fb5fc84b000203eb59aee8e76c1e701b12a14976"
+    },
+    {
+      "name": "img2pdf",
+      "version": "0.6.3",
+      "filename": "img2pdf-0.6.3-py3-none-any.whl",
+      "origin": "https://files.pythonhosted.org/packages/4d/dc/91e3a4a11c25ae183bd5a71b84ecb298db76405ff70013f76b10877bdfe3/img2pdf-0.6.3-py3-none-any.whl",
+      "sha256": "44d12d235752edd17c43c04ff39952cdc5dd4c6aba90569c4902bd445085266b"
+    },
+    {
+      "name": "jsonschema",
+      "version": "4.26.0",
+      "filename": "jsonschema-4.26.0-py3-none-any.whl",
+      "origin": "https://files.pythonhosted.org/packages/69/90/f63fb5873511e014207a475e2bb4e8b2e570d655b00ac19a9a0ca0a385ee/jsonschema-4.26.0-py3-none-any.whl",
+      "sha256": "d489f15263b8d200f8387e64b4c3a75f06629559fb73deb8fdfb525f2dab50ce"
+    },
+    {
+      "name": "jsonschema-specifications",
+      "version": "2025.9.1",
+      "filename": "jsonschema_specifications-2025.9.1-py3-none-any.whl",
+      "origin": "https://files.pythonhosted.org/packages/41/45/1a4ed80516f02155c51f51e8cedb3c1902296743db0bbc66608a0db2814f/jsonschema_specifications-2025.9.1-py3-none-any.whl",
+      "sha256": "98802fee3a11ee76ecaca44429fda8a41bff98b00a0f2838151b113f210cc6fe"
+    },
+    {
+      "name": "lxml",
+      "version": "6.1.3",
+      "filename": "lxml-6.1.3-cp314-cp314-macosx_10_15_universal2.whl",
+      "origin": "https://files.pythonhosted.org/packages/0c/15/fc75a70b0af6021d0ea16811f1fc71cc42cd06ce90fe10f007a69b2eed84/lxml-6.1.3-cp314-cp314-macosx_10_15_universal2.whl",
+      "sha256": "2bec13085dc8ef48a3fe62f7dfcacfeda2c785cdf19cc8eeda2bb9ed081da165"
+    },
+    {
+      "name": "markdown-it-py",
+      "version": "4.2.0",
+      "filename": "markdown_it_py-4.2.0-py3-none-any.whl",
+      "origin": "https://files.pythonhosted.org/packages/b3/81/4da04ced5a082363ecfa159c010d200ecbd959ae410c10c0264a38cac0f5/markdown_it_py-4.2.0-py3-none-any.whl",
+      "sha256": "9f7ebbcd14fe59494226453aed97c1070d83f8d24b6fc3a3bcf9a38092641c4a"
+    },
+    {
+      "name": "mdurl",
+      "version": "0.1.2",
+      "filename": "mdurl-0.1.2-py3-none-any.whl",
+      "origin": "https://files.pythonhosted.org/packages/b3/38/89ba8ad64ae25be8de66a6d463314cf1eb366222074cfda9ee839c56a4b4/mdurl-0.1.2-py3-none-any.whl",
+      "sha256": "84008a41e51615a49fc9966191ff91509e3c40b939176e643fd50a5c2196b8f8"
+    },
+    {
+      "name": "ocrmypdf",
+      "version": "17.13.0",
+      "filename": "ocrmypdf-17.13.0-py3-none-any.whl",
+      "origin": "https://files.pythonhosted.org/packages/3f/01/37f376f372901878e6166249bb2c15e943b1627294060be19d6f3ba3b849/ocrmypdf-17.13.0-py3-none-any.whl",
+      "sha256": "f4d226f361c4b1498637f9c674daebfaf84223b84d9eba6bfba60a3ba260f9de"
+    },
+    {
+      "name": "packaging",
+      "version": "26.3",
+      "filename": "packaging-26.3-py3-none-any.whl",
+      "origin": "https://files.pythonhosted.org/packages/63/34/ba1c580383c9eada3711951fef0795c80b829a078d72188184bcab9dd527/packaging-26.3-py3-none-any.whl",
+      "sha256": "d7193f7c8e4e93f444fde0262bf90af30e16fa0ad0ad44cb553c87339b23cd1c"
+    },
+    {
+      "name": "pdfminer-six",
+      "version": "20260107",
+      "filename": "pdfminer_six-20260107-py3-none-any.whl",
+      "origin": "https://files.pythonhosted.org/packages/20/8b/28c4eaec9d6b036a52cb44720408f26b1a143ca9bce76cc19e8f5de00ab4/pdfminer_six-20260107-py3-none-any.whl",
+      "sha256": "366585ba97e80dffa8f00cebe303d2f381884d8637af4ce422f1df3ef38111a9"
+    },
+    {
+      "name": "pikepdf",
+      "version": "10.17.0",
+      "filename": "pikepdf-10.17.0-cp314-abi3-macosx_15_0_arm64.whl",
+      "origin": "https://files.pythonhosted.org/packages/ff/67/fddcca144ec7a6ae7c82901a9ceb892b9ad4b49b1c93992b40d79985265b/pikepdf-10.17.0-cp314-abi3-macosx_15_0_arm64.whl",
+      "sha256": "f4c755c7fed444339e0d4c5fb77b05fad3f8f6d7954e34ce0894a07cf0870d9f"
+    },
+    {
+      "name": "pillow",
+      "version": "13.0.0",
+      "filename": "pillow-13.0.0-cp314-cp314-macosx_11_0_arm64.whl",
+      "origin": "https://files.pythonhosted.org/packages/b5/f4/0bf6f1ac9ba7ee2ffe9914aeb410a1035a0c1a3c42f122388d7fc950bc4b/pillow-13.0.0-cp314-cp314-macosx_11_0_arm64.whl",
+      "sha256": "d9b0a2bee3f3e03e9f29057aedb807dbf1e1d96ee1b9d0f422d9db6c8583271d"
+    },
+    {
+      "name": "pluggy",
+      "version": "1.7.0",
+      "filename": "pluggy-1.7.0-py3-none-any.whl",
+      "origin": "https://files.pythonhosted.org/packages/40/9e/2b38731e0fc536806f16490e1a12d7f0dc2a1235aa8cc07bcc75416a7daa/pluggy-1.7.0-py3-none-any.whl",
+      "sha256": "7dd7b0d8832ba3cb632c306926ded123429211b83641b35dc5c41ad2d34f9bec"
+    },
+    {
+      "name": "psutil",
+      "version": "7.2.2",
+      "filename": "psutil-7.2.2-cp36-abi3-macosx_11_0_arm64.whl",
+      "origin": "https://files.pythonhosted.org/packages/80/c4/f5af4c1ca8c1eeb2e92ccca14ce8effdeec651d5ab6053c589b074eda6e1/psutil-7.2.2-cp36-abi3-macosx_11_0_arm64.whl",
+      "sha256": "1a7b04c10f32cc88ab39cbf606e117fd74721c831c98a27dc04578deb0c16979"
+    },
+    {
+      "name": "pycparser",
+      "version": "3.12",
+      "filename": "pycparser-3.12-py3-none-any.whl",
+      "origin": "https://files.pythonhosted.org/packages/b6/ae/315bbeee126a769cbde43cf4908acb4b40408d8bf8bbf334dd7368d8dadf/pycparser-3.12-py3-none-any.whl",
+      "sha256": "a076f3f489b39b43ed13563a1dafe42447445bec2e294154ec5c57fcdda4c85e"
+    },
+    {
+      "name": "pydantic",
+      "version": "2.14.1",
+      "filename": "pydantic-2.14.1-py3-none-any.whl",
+      "origin": "https://files.pythonhosted.org/packages/35/ea/a56b9fe5066f3537b7882f77e9c5dfb26d8c2eefdaed9b5fc73d57b4dc22/pydantic-2.14.1-py3-none-any.whl",
+      "sha256": "9195d967ec791692a04438115466764fb8b9a27b31f14a760437694f40d6b454"
+    },
+    {
+      "name": "pydantic-core",
+      "version": "2.50.1",
+      "filename": "pydantic_core-2.50.1-cp314-cp314-macosx_11_0_arm64.whl",
+      "origin": "https://files.pythonhosted.org/packages/94/40/15c06410c9b7b8da5805d27b64e09bd3f900e986728106db2689dbc51513/pydantic_core-2.50.1-cp314-cp314-macosx_11_0_arm64.whl",
+      "sha256": "4df197990c15b5a37c5a277d131d9f2c67de6133f2e5dafd80d9bba4b99f46f9"
+    },
+    {
+      "name": "pygments",
+      "version": "2.21.0",
+      "filename": "pygments-2.21.0-py3-none-any.whl",
+      "origin": "https://files.pythonhosted.org/packages/71/46/17f022dd3e953bf20a04a028a21ec746d942f8d2af30fa0f124fa0e6a684/pygments-2.21.0-py3-none-any.whl",
+      "sha256": "2363c69b61c4a97c838da3b130dcd6468f4848992b21a82f2a63ec34377137d9"
+    },
+    {
+      "name": "pypdfium2",
+      "version": "5.14.0",
+      "filename": "pypdfium2-5.14.0-py3-none-macosx_13_0_arm64.whl",
+      "origin": "https://files.pythonhosted.org/packages/d1/ea/14673bc9d8b7beeaa1eb46e9951b22543edaf2a4676c586e3b1e032ff6ee/pypdfium2-5.14.0-py3-none-macosx_13_0_arm64.whl",
+      "sha256": "2de384df66ba55fcaab0775f30f28ec1090af3dfa60276a07821efc96d993118"
+    },
+    {
+      "name": "pyyaml",
+      "version": "6.0.3",
+      "filename": "pyyaml-6.0.3-cp314-cp314-macosx_11_0_arm64.whl",
+      "origin": "https://files.pythonhosted.org/packages/bd/9c/4d95bb87eb2063d20db7b60faa3840c1b18025517ae857371c4dd55a6b3a/pyyaml-6.0.3-cp314-cp314-macosx_11_0_arm64.whl",
+      "sha256": "34d5fcd24b8445fadc33f9cf348c1047101756fd760b4dacb5c3e99755703310"
+    },
+    {
+      "name": "referencing",
+      "version": "0.37.0",
+      "filename": "referencing-0.37.0-py3-none-any.whl",
+      "origin": "https://files.pythonhosted.org/packages/2c/58/ca301544e1fa93ed4f80d724bf5b194f6e4b945841c5bfd555878eea9fcb/referencing-0.37.0-py3-none-any.whl",
+      "sha256": "381329a9f99628c9069361716891d34ad94af76e461dcb0335825aecc7692231"
+    },
+    {
+      "name": "rich",
+      "version": "15.0.0",
+      "filename": "rich-15.0.0-py3-none-any.whl",
+      "origin": "https://files.pythonhosted.org/packages/82/3b/64d4899d73f91ba49a8c18a8ff3f0ea8f1c1d75481760df8c68ef5235bf5/rich-15.0.0-py3-none-any.whl",
+      "sha256": "33bd4ef74232fb73fe9279a257718407f169c09b78a87ad3d296f548e27de0bb"
+    },
+    {
+      "name": "rpds-py",
+      "version": "2026.9.1",
+      "filename": "rpds_py-2026.9.1-cp314-cp314-macosx_11_0_arm64.whl",
+      "origin": "https://files.pythonhosted.org/packages/04/37/b751de2b59b0197a1d92a5dd491de88e8a5e928c2e6562581974f1e85263/rpds_py-2026.9.1-cp314-cp314-macosx_11_0_arm64.whl",
+      "sha256": "3f0e9ac28fc067d4d34b88ae43c48e9489455c97fee9633d851f7eeed5a05d35"
+    },
+    {
+      "name": "typing-extensions",
+      "version": "4.16.0",
+      "filename": "typing_extensions-4.16.0-py3-none-any.whl",
+      "origin": "https://files.pythonhosted.org/packages/49/d3/b8441a820a491ddfc024b0b0cf0393375b75ea13866d9c66727e54c2fc80/typing_extensions-4.16.0-py3-none-any.whl",
+      "sha256": "481caa481374e813c1b176ada14e97f1f67a4539ce9cfeb3f350d78d6370c2e8"
+    },
+    {
+      "name": "typing-inspection",
+      "version": "0.4.4",
+      "filename": "typing_inspection-0.4.4-py3-none-any.whl",
+      "origin": "https://files.pythonhosted.org/packages/67/81/4add07e5172b7ac40d8ed5ff580409a7801a4fe26d529bdd915401dabfbe/typing_inspection-0.4.4-py3-none-any.whl",
+      "sha256": "65b8397ba37ccbce054456aaccddfc91e6e3083c92824df348d96ca832f3f147"
+    },
+    {
+      "name": "uharfbuzz",
+      "version": "0.56.4",
+      "filename": "uharfbuzz-0.56.4-cp310-abi3-macosx_10_9_universal2.whl",
+      "origin": "https://files.pythonhosted.org/packages/54/ee/9e163bf6eebe294db6d1c23a57ae5a7cafb38adf4c5614d0f895bc67f951/uharfbuzz-0.56.4-cp310-abi3-macosx_10_9_universal2.whl",
+      "sha256": "d67ab2d41f86d367678b17eca18b195e81322ca91b0f715a2e71de730a9d63d2"
+    }
+  ]
+}
