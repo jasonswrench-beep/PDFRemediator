@@ -21,6 +21,7 @@ import fnmatch
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -128,14 +129,14 @@ def build_python(out, downloads):
             remove(path)
     # The program's own source sits beside the runtime (app/src); this file puts it on the Python path, also under -I.
     (site / "pdf-remediator-source.pth").write_text("../../../../../src\n", encoding="ascii")
+    # Names compared in PEP 503 normal form (pdfminer.six and pdfminer-six are one package).
     installed = json.loads(subprocess.run([python, "-I", "-B", "-c",
-        "import importlib.metadata as m, json; print(json.dumps({d.metadata['Name'].lower().replace('_','-'): d.version for d in m.distributions()}))"],
+        "import importlib.metadata as m, json, re; print(json.dumps({re.sub(r'[-_.]+', '-', d.metadata['Name']).lower(): d.version for d in m.distributions()}))"],
         check=True, capture_output=True, text=True, env=environment).stdout)
-    for row in LOCK["wheels"]:
-        name = row["name"].lower().replace("_", "-")
-        require(installed.get(name) == row["version"], f"{name} {row['version']} is not installed (found {installed.get(name)}).")
-    require(set(installed) == {row["name"].lower().replace("_", "-") for row in LOCK["wheels"]},
-            "The runtime has packages that are not in the lock: " + ", ".join(sorted(set(installed) - {r["name"].lower() for r in LOCK["wheels"]})))
+    locked = {re.sub(r"[-_.]+", "-", row["name"]).lower(): row["version"] for row in LOCK["wheels"]}
+    for name, version in locked.items():
+        require(installed.get(name) == version, f"{name} {version} is not installed (found {installed.get(name)}).")
+    require(set(installed) == set(locked), "The runtime has packages that are not in the lock: " + ", ".join(sorted(set(installed) - set(locked))))
     print(f"Python {lock['version']} with {len(LOCK['wheels'])} locked packages.")
 
 
