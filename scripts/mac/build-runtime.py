@@ -285,8 +285,13 @@ def build_tesseract(out, downloads):
                       "-DENABLE_JPEG=ON", "-DENABLE_PNG=ON", "-DENABLE_TIFF=ON", "-DENABLE_ZLIB=ON"],
         "tesseract": ["-DSW_BUILD=OFF", "-DBUILD_TRAINING_TOOLS=OFF", "-DBUILD_TESTS=OFF", "-DDISABLE_ARCHIVE=ON", "-DDISABLE_CURL=ON",
                       "-DGRAPHICS_DISABLED=ON", "-DOPENMP_BUILD=OFF", "-DENABLE_LTO=OFF", "-DINSTALL_CONFIGS=OFF",
-                      f"-DLeptonica_DIR={prefix}/lib/cmake/leptonica"],
+                      f"-DLeptonica_DIR={prefix}/lib/cmake/leptonica", f"-DCMAKE_PROJECT_tesseract_INCLUDE={work / 'leptonica-deps.cmake'}"],
     }
+    # A static Leptonica's CMake package names ZLIB::ZLIB, PNG::PNG, JPEG::JPEG and TIFF::TIFF in its link interface but does not
+    # define them, so tesseract's own configure (its TIFF test program, then its link) fails. Defined here, right after
+    # project(tesseract), from the static libraries built above (zlib is macOS's own).
+    (work / "leptonica-deps.cmake").write_text("".join(f"find_package({name} REQUIRED)\n" for name in ("ZLIB", "PNG", "JPEG", "TIFF")),
+                                               encoding="ascii")
     for name in ("libjpeg-turbo", "libpng", "libtiff", "leptonica", "tesseract"):
         build = work / ("build-" + name)
         run(["cmake", "-S", folders[name], "-B", build, *common, *options[name]])
