@@ -1,3 +1,45 @@
+## December 6: the Mac version, part 1, and release 1.0.1 (built and checked only on GitHub's Mac; nothing published)
+
+The owner approved release 1.0.1 for Windows and Mac (PR #3 merged; notes in `docs/release-notes/1.0.1.md`; owner steps in
+`TESTING-TODO.md` under "Release 1.0.1"). The tag `v1.0.1` is pushed, because GitHub's Mac builds the release dmg from it, so it can never
+move: a Windows build that needs a source change becomes 1.0.2. The hub's catalog script refuses a release without the Windows installer,
+so the draft is published only once the Windows installer is added. The hub's Mac entry for PDF Remediator was asked of the hub session
+(openstage-hub PR #2).
+
+Step 6 of `C:\Dev\Mac-Port-Research\MAC-PORT-PLAN.md`. Apple silicon only, macOS 15 or later, installed to /Applications, reviews kept per account in
+`~/Library/Application Support/PDF Remediator` (mode 700). Nothing here has been run on a real Mac or with VoiceOver; `TESTING-TODO.md` has the Mac section to work through.
+**Windows is unchanged in behaviour.** The Windows-only names moved into `src/pdf_remediator/runtime_layout.py` (`program`, `java_identity_files`,
+`python_site`), which gives the same answers on Windows as before. `launcher.describe_exit_code` also names POSIX signals (only codes -1 to
+-127; a large negative number is still a Windows status). `updates.installed_release` also looks for `package-manifest.json` beside the source.
+**The runtime** (`scripts/mac/build-runtime.py`, pinned by `scripts/mac/mac-runtime-lock.json`, every download checked by SHA-256):
+- Python: python-build-standalone 20261201, CPython 3.14.10 (MPL-2.0 build recipes, PSF Python; readline uses the system libedit, so no GPL).
+  Tcl/Tk, idlelib, headers, ensurepip and pip are removed. The 33 PyPI arm64 wheels are the union of both Windows locks
+  (`scripts/mac/make-mac-lock.py` makes and checks the list). pikepdf 10.17.0's only Apple-silicon wheel needs macOS 15: that sets the minimum.
+- Java: Temurin 25.0.5+8 through jlink with the locked module list. jdeps checks the list against the veraPDF and OpenDataLoader jars (the veraPDF CLI
+  jar is read unpacked, without the JAXB module-info it carries).
+- veraPDF 1.30.3 from its izpack installer, unattended; its config folder is made by one `--version` run at build time, never inside the app.
+  OpenDataLoader 2.5.13 reproduces the Windows tree.
+- Tesseract 5.5.3, Leptonica 1.87.0, libpng, libjpeg-turbo and libtiff, all built static from source with CMake; zlib is the Mac's own.
+**The app** (`scripts/mac/make_app.sh [--sign]`): the window is `scripts/mac-launcher` (tao/wry with AppKit menus, alerts and a save panel; no Tauri).
+Python files are precompiled and Python runs with `-B`, so nothing is written inside the signed app. Every Mach-O file is signed inside-out
+with the hardened runtime and a timestamp, and nothing gets an entitlement. Java was first given `allow-jit`, but on GitHub's Mac a java
+signed without it ran a whole veraPDF validation with every method compiled (`-Xcomp`), so it was removed; `check-app.sh` step 4b repeats
+that test on every build. Then the app is notarized and stapled, and so is the dmg. `src/pdf_remediator/private_folder.py` makes the account's
+review folder (700) and refuses a link, a file or another account's folder in its place; the window and `launch_portable.py` run with umask
+077, so the session file and logs are private too. **The first design shared `/Users/Shared/PDF Remediator` between accounts; the security
+review of 1.0.1 showed another account could plant a link there and get code run as the user (High) and read every account's PDFs and
+service key (Medium), so on the owner's decision of 2026-12-06 each account now has its own private folder.** Nothing is shared between accounts; moving a review between accounts would be a later feature.
+**The workflow** (`.github/workflows/mac.yml`, macos-15):
+- A push to `claude/mac-*` or main gives an unsigned check build.
+- workflow_dispatch with the tag box empty gives a signed, notarized, stapled test dmg.
+- workflow_dispatch with a tag attaches the dmg to a draft release only.
+- The required tests are the test-cloud set plus the native tools, layout and private-folder tests, run with the bundled Python.
+  The full suite runs for information; its only failures need the private amsfonts archive or Windows.
+- `scripts/mac/check-app.sh` starts Python, Java and tesseract from inside the app, runs the doctor, a real check and an OCR, starts and stops
+  the service, and checks the review folder is private (a second account cannot read it). It then checks that nothing in the app changed.
+**Decisions for the owner:** macOS 15 minimum (from pikepdf); bundle ID `org.openstage.pdf-remediator`; each account keeps its own private
+review folder (decided 2026-12-06 after the security review; earlier it was one shared folder).
+
 ## December 6: five display fixes found while filming the course (pushed; nothing built, the 1.0.0 tag not moved)
 
 Filming the PDF Remediator video course on the 1.0.0 program showed five display faults. All five are fixed in source; no installer was built and

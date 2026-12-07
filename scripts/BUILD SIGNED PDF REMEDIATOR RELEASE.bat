@@ -24,7 +24,7 @@ exit /b %PDFR_RC%
 $ErrorActionPreference = 'Continue'
 $Host.UI.RawUI.WindowTitle = 'Build signed PDF Remediator release'
 
-$tag    = 'v1.0.0'                                # the release this file builds; change it, and nothing else, for the next release
+$tag    = 'v1.0.1'                                # the release this file builds; change it, and nothing else, for the next release
 $repo   = 'C:\Dev\PDFRemediator'                  # where the tags are made
 $work   = 'C:\Dev\PDFRemediator-release-build'    # the clean checkout of the tag the build is made in (kept between releases, for Cargo's cache)
 $inputs = 'C:\Dev\PDFR-build-inputs'              # the locked downloads and the Tesseract tree; nothing here is in git

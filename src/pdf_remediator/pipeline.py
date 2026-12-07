@@ -38,7 +38,8 @@ def implementation_digest(config):
     payload={str(file.relative_to(package)):sha(file) for file in files}
     for name in ('odl_jar','validator_cli'):
         path=Path(getattr(config,name));payload[name]=sha(path) if path.is_file() else 'missing'
-    for relative in ('bin/java.exe','release','bin/server/jvm.dll'):
+    from .runtime_layout import java_identity_files,program,python_site
+    for relative in java_identity_files():
         path=config.java_home/relative;payload['java/'+relative]=sha(path) if path.is_file() else 'missing'
     validator=Path(config.validator_cli).parent
     for file in sorted((validator/'bin').glob('*.jar')) if (validator/'bin').exists() else []:
@@ -47,13 +48,12 @@ def implementation_digest(config):
         from importlib.metadata import version
         payload[name]=version(name)
     if config.ocr_mode!='off' or config.repair_ocr_mappings:
-        for label,path in [('tesseract',config.tesseract_dir/'tesseract.exe'),('english-model',config.tesseract_dir/'tessdata/eng.traineddata')]:
+        for label,path in [('tesseract',program(config.tesseract_dir,'tesseract')),('english-model',config.tesseract_dir/'tessdata/eng.traineddata')]:
             payload[label]=sha(path) if path.is_file() else 'missing'
         # Embedded Python keeps the factory._pth site below its executable;
-        # Windows venvs keep it above Scripts. Never search host/user sites.
-        ocrroot=config.ocr_python.parent
-        if ocrroot.name.casefold()=='scripts':ocrroot=ocrroot.parent
-        ocrsite=ocrroot/'Lib/site-packages'
+        # Windows venvs keep it above Scripts; a Mac Python keeps it in
+        # lib/python3.X above bin. Never search host/user sites.
+        ocrsite=python_site(config.ocr_python)
         for path in sorted((ocrsite/'ocrmypdf').rglob('*.py')) if (ocrsite/'ocrmypdf').exists() else []:
             payload['ocr/'+str(path.relative_to(ocrsite))]=sha(path)
         for path in sorted(ocrsite.glob('*.dist-info/METADATA')) if ocrsite.exists() else []:

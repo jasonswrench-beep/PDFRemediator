@@ -2,6 +2,8 @@
 from __future__ import annotations
 import http.client
 import json
+import os
+import signal
 from pathlib import Path
 import subprocess
 import sys
@@ -50,10 +52,27 @@ _CRASH_CODES = {
 }
 
 
+# What the Mac (or Linux) means by the signals that stop a program; Python reports a program stopped by a signal with its negative number.
+_SIGNALS = {
+    'SIGSEGV': 'an access violation (the program touched memory it may not use)',
+    'SIGBUS': 'an access violation (the program touched memory it may not use)',
+    'SIGABRT': 'the program stopping itself after an internal error',
+    'SIGILL': 'an instruction the processor would not run',
+    'SIGKILL': 'being stopped at once (by the system, for example when memory ran out, or by a person)',
+    'SIGTERM': 'a request to stop',
+    'SIGINT': 'Control-C',
+    'SIGHUP': 'its terminal being closed',
+}
+
+
 def describe_exit_code(code):
     """In plain words, how a program that has ended did so, from the number it ended with. An unrecognised number is still given, in the form Windows' own messages use."""
     if code is None:return 'It was still running.'
     if code == 0:return 'It ended normally, with code 0.'
+    if os.name != 'nt' and -128 < code < 0:  # a signal; a large negative number is a Windows status read as signed
+        try:name=signal.Signals(-code).name
+        except ValueError:return 'It was stopped by signal %d.'%(-code)
+        return 'It was stopped by %s (signal %s).'%(_SIGNALS.get(name,'the signal '+name),name) if name in _SIGNALS else 'It was stopped by the signal %s.'%name
     unsigned=code & 0xFFFFFFFF
     if unsigned in _CRASH_CODES:return 'It crashed: Windows reports %s (code 0x%08X).'%(_CRASH_CODES[unsigned],unsigned)
     if unsigned >= 0xC0000000:return 'It crashed: Windows reports an error it has no short name for (code 0x%08X).'%unsigned

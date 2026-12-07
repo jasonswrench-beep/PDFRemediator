@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- The program window (Contents/MacOS/pdf-remediator), the bundled Python, tesseract and every library: no hardened-runtime
+     exception. PDF Remediator uses no camera, microphone, screen recording or Accessibility, and every library in the app is
+     signed by the same team, so library validation stays on. The workflow's checks run the Python parts (ctypes callbacks
+     included) under exactly this signature. -->
+<plist version="1.0">
+<dict>
+</dict>
+</plist>

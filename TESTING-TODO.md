@@ -4,7 +4,7 @@ Everything a program can check is checked by tests (see `tests/` and `scripts/te
 needs a human: judgement, a real assistive technology, or a computer that is not this one. Tick a box and add the date and who did it when it is done; do not
 delete a line that was never checked.
 
-Last updated 2026-11-16 (the section "Development-list round of 2026-11-16" is new).
+Last updated 2026-12-06 (the sections "Release 1.0.1" and "The Mac version" are new).
 
 ## Test runs on an unstable computer
 
@@ -52,6 +52,46 @@ The full suite is expected to end with only the environment failures listed belo
   Runtime and offer Microsoft's page, instead of opening.
 - [ ] **Windows SmartScreen.** The installer is unsigned; check what a first-time user sees and that the note's wording matches.
 - [ ] **Relaunch after the program was killed** (not stopped): start it again; it should recover from the stale session file.
+
+## Release 1.0.1 (Windows and Mac; prepared 2026-12-06)
+
+The tag `v1.0.1` is pushed. GitHub's Mac built the signed, notarized Mac disk image from it and attached it to the DRAFT release
+`v1.0.1`. Nothing is published. The hub can offer the Mac version only once the release is published with BOTH files, because its
+catalog script stops on a release without the Windows installer.
+- [ ] **Build and sign the Windows 1.0.1 installer (the owner).** Double-click `BUILD SIGNED PDF REMEDIATOR RELEASE.bat` (desktop).
+  It builds from the tag `v1.0.1`. It needs the update key's password and the Azure sign-in. Note the SHA-256 from its last lines.
+- [ ] **Add the Windows files to the draft and publish it.** Upload the installer and its checksum file to the draft `v1.0.1`,
+  paste the text of `docs/release-notes/1.0.1.md` with both SHA-256 values into the description, and publish.
+- [ ] **Update the hub catalog.** Run `Update OpenStage Catalog.bat`. PDF Remediator should then show a Mac version in the Mac hub.
+- [ ] **Install 1.0.1 from the hub on the Mac** and work through "The Mac version" below.
+
+## The Mac version (needs a real Apple-silicon Mac; started 2026-12-06)
+
+The Mac app is built and checked only on GitHub's Mac (`.github/workflows/mac.yml`): there the bundled Python, Java, veraPDF,
+OpenDataLoader and Tesseract start from inside the app, a small PDF is checked and a scanned page is read, the service starts and
+stops, and nothing inside the signed app changes. None of that is a person using it. Nothing below has been tried on a real Mac.
+How to get the test copy: open the run's page (Actions > Mac app), download the `PDF-Remediator-test-...-mac-apple-silicon.dmg`
+artifact, unzip it, and double-click the .dmg.
+
+- [ ] **Install and first start.** Drag PDF Remediator to Applications, open it from Applications. It should open with no
+  "unidentified developer" or "damaged" warning (it is signed and notarized), show its own window, and the start page.
+- [ ] **macOS version.** The app says it needs macOS 15 (Sequoia) or later, because the only Apple-silicon pikepdf 10.17.0 wheel
+  needs macOS 15. On macOS 14 it should refuse to open with the Mac's own message. (Decision for the owner: keep macOS 15, or
+  build pikepdf for an older macOS.)
+- [ ] **A real document, end to end.** Choose a PDF from Documents, Desktop or Downloads (the Mac asks once for each folder;
+  allow it), run it, open the review, save a result with the Save panel. Then the same with OCR on a scanned PDF.
+- [ ] **VoiceOver.** With VoiceOver on (Command-F5): the window, the start page, a review and the alerts (the "not saved" alert
+  on closing, an error alert) should be read; Tab and the arrow keys reach every control; the Save panel is usable.
+- [ ] **Keyboard and menus.** Command-C, Command-V, Command-A and Command-Z work in the page's text fields; Command-W and
+  Command-Q close the window and stop the service (with unsaved changes in a review, the alert asks first and Return keeps it open).
+- [ ] **Stop application** on the page closes the window; closing the window leaves no `python3` or `java` running
+  (Activity Monitor).
+- [ ] **Two accounts on one Mac.** Each account's reviews are in its own ~/Library/Application Support/PDF Remediator. Make a
+  review as one account, log in as a second account, open PDF Remediator: the second account must NOT see the first account's
+  review. With both accounts logged in at once (fast user switching), each should have its own window and service, and closing one must not close the other.
+- [ ] **Links** in the page (help, licences, Check for updates) open in the default browser, not in the app's window.
+- [ ] **Updating.** Drag a newer copy over the old one in Applications: the saved reviews in ~/Library/Application Support/PDF Remediator stay.
+- [ ] **The app's look:** the icon in the Dock and Finder, the window size, Light and Dark appearance.
 
 ## Judgement about documents (always a person)
 

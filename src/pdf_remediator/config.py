@@ -52,7 +52,7 @@ def load_config(path=None,**overrides):
             raise ValueError('Configuration supports only documented [runtime] settings; credentials/providers are not accepted.')
         for key in ('project_root','java_home','odl_jar','validator_cli','ocr_python','tesseract_dir'):
             if key in values:
-                candidate=Path(values[key]);values[key]=(file.parent/candidate).resolve() if not candidate.is_absolute() else candidate
+                candidate=Path(values[key]).expanduser();values[key]=(file.parent/candidate).resolve() if not candidate.is_absolute() else candidate
     values.update({k:v for k,v in overrides.items() if v is not None})
     result=RuntimeConfig(**values)
     for key in ('preserve_painting','allow_tag_regrouping','repair_source_mappings','repair_ocr_mappings','remove_cidset'):
