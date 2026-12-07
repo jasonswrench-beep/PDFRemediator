@@ -162,13 +162,21 @@ if [ "$SIGNED" = "--signed" ]; then
   step "Why Java needs allow-jit: a copy of java signed without it"
   ditto "$A/runtime/java" "$WORK/java-without-jit"
   codesign --force --options runtime --timestamp=none -s "$APPLE_SIGNING_IDENTITY" "$WORK/java-without-jit/bin/java"
+  codesign -dv "$WORK/java-without-jit/bin/java" 2>&1 | grep -E '^(flags|Runtime Version)' || true
   codesign -d --entitlements - "$WORK/java-without-jit/bin/java" 2>&1 | tail -3 || true
-  if "$WORK/java-without-jit/bin/java" -version 2>"$WORK/nojit.txt"; then
-    echo "::warning::java started without allow-jit; the entitlement may not be needed. Look into it before the release."
+  # java -version alone may never compile anything, so the test is a real veraPDF validation with every method compiled
+  # (-Xcomp), once with the app's own java (allow-jit) and once with the copy (none).
+  V="$A/runtime/verapdf"
+  validate() { "$1" -Xcomp -XX:-TieredCompilation -Dapp.home="$V" -Dbasedir="$V" -classpath "$V/etc:$V/bin/*" \
+                 org.verapdf.apps.GreenfieldCliWrapper --format text "$WORK/made.pdf"; }
+  validate "$JAVA" > "$WORK/jit.txt" 2>&1 || true
+  echo "With allow-jit (the app's java):"; tail -3 "$WORK/jit.txt"
+  if validate "$WORK/java-without-jit/bin/java" > "$WORK/nojit.txt" 2>&1 && grep -q "PDF" "$WORK/nojit.txt"; then
+    echo "::warning::java validated a PDF with every method compiled, signed with the hardened runtime and without allow-jit: the entitlement is not shown to be needed."
+    tail -3 "$WORK/nojit.txt"
   else
-    echo "As expected, java signed with the hardened runtime but without allow-jit does not start:"; head -5 "$WORK/nojit.txt"
+    echo "As expected, java signed with the hardened runtime but without allow-jit cannot run compiled code:"; head -8 "$WORK/nojit.txt"
   fi
-  echo "The Temurin JDK's own java carries these entitlements, for comparison: see the build log of build-runtime.py."
 fi
 
 step "5. Nothing inside the app changed"
