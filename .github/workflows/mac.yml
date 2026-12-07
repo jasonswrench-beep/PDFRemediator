@@ -86,6 +86,7 @@ jobs:
           toolchain: stable
           targets: aarch64-apple-darwin
       - uses: Swatinem/rust-cache@2201cc584a476d1b508be977bbe4b7d1c7a52e9c # v2.9.3
+        if: env.SIGN != 'yes' # a signed build compiles the program window from scratch, never from a cache another run wrote
         with:
           workspaces: scripts/mac-launcher
 
@@ -168,7 +169,7 @@ jobs:
           pem="$RUNNER_TEMP/cert.pem"
           kc="$RUNNER_TEMP/build.keychain-db"
           kcpw="$(uuidgen)"
-          trap 'rm -f "$pem"' EXIT
+          trap 'rm -f "$pem" "$p12"' EXIT # the certificate copy lives only until it is in the keychain
           printf '%s' "$APPLE_CERTIFICATE" | tr -d ' \r\n' | base64 --decode > "$p12"
           echo "The certificate secret decodes to $(wc -c < "$p12" | tr -d ' ') bytes."
           ossl=/opt/homebrew/opt/openssl@3/bin/openssl
@@ -187,6 +188,7 @@ jobs:
             rm -f "$pem"
             security import "$p12" -k "$kc" -P "$APPLE_CERTIFICATE_PASSWORD" -T /usr/bin/codesign >/dev/null
           fi
+          rm -f "$p12" "$pem"
           security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$kcpw" "$kc" >/dev/null
           security list-keychains -d user -s "$kc" $(security list-keychains -d user | tr -d '"')
           identity="$(security find-identity -v -p codesigning "$kc" | sed -n 's/.*"\(Developer ID Application: .*\)".*/\1/p' | head -1)"
@@ -271,7 +273,9 @@ jobs:
           hdiutil attach -nobrowse -readonly -mountpoint "$mnt" "$dmg" >/dev/null
           inner="$mnt/PDF Remediator.app"
           ok=0
-          codesign --verify --deep --strict "$inner" && xcrun stapler validate "$inner" && ok=1
+          # ...and signed as exactly this app by this team: Apple's Developer ID chain, the bundle ID, and the team in the certificate.
+          requirement="=anchor apple generic and identifier \"org.openstage.pdf-remediator\" and certificate leaf[subject.OU] = \"$APPLE_TEAM_ID\""
+          codesign --verify --deep --strict -R "$requirement" "$inner" && xcrun stapler validate "$inner"             && spctl --assess --type execute --verbose=2 "$inner" && ok=1
           hdiutil detach "$mnt" >/dev/null
           [ "$ok" = 1 ] || { echo "::error::The app inside the .dmg is not signed and stapled."; exit 1; }
 
