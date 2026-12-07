@@ -235,8 +235,11 @@ jobs:
             lipo -archs "$f" | grep -qw arm64 || { echo "::error::Not for Apple silicon: $f"; exit 1; }
           done < build/mac/all-macho.txt
           # No library may be loaded from outside the app or the Mac (for example Homebrew's).
+          # (A library's own install name, which otool -L lists first and dyld never loads, is left out.)
           while IFS= read -r f; do
-            otool -L "$f" | tail -n +2 | awk '{print $1}' | while read -r lib; do
+            self="$(otool -arch arm64 -D "$f" | tail -n +2)"
+            otool -arch arm64 -L "$f" | tail -n +2 | awk '{print $1}' | while read -r lib; do
+              [ -n "$self" ] && [ "$lib" = "$self" ] && continue
               case "$lib" in /usr/lib/*|/System/Library/*|@rpath/*|@loader_path/*|@executable_path/*) ;;
                 *) echo "::error::$f links $lib, outside the app and the Mac."; exit 1;; esac
             done
