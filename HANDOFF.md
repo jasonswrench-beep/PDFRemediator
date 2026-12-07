@@ -1,4 +1,10 @@
-## December 6: the Mac version, part 1 (branch `claude/mac-build-a769ca`; built and checked only on GitHub's Mac; nothing released)
+## December 6: the Mac version, part 1, and release 1.0.1 (built and checked only on GitHub's Mac; nothing published)
+
+The owner approved release 1.0.1 for Windows and Mac (PR #3 merged; notes in `docs/release-notes/1.0.1.md`; owner steps in
+`TESTING-TODO.md` under "Release 1.0.1"). The tag `v1.0.1` is pushed, because GitHub's Mac builds the release dmg from it, so it can never
+move: a Windows build that needs a source change becomes 1.0.2. The hub's catalog script refuses a release without the Windows installer,
+so the draft is published only once the Windows installer is added. The hub's Mac entry for PDF Remediator was asked of the hub session
+(openstage-hub PR #2).
 
 Step 6 of `C:\Dev\Mac-Port-Research\MAC-PORT-PLAN.md`. Apple silicon only, macOS 15 or later, installed to /Applications, reviews kept in
 `/Users/Shared/PDF Remediator`. Nothing here has been run on a real Mac or with VoiceOver; `TESTING-TODO.md` has the Mac section to work through.
@@ -16,8 +22,9 @@ Step 6 of `C:\Dev\Mac-Port-Research\MAC-PORT-PLAN.md`. Apple silicon only, macOS
 - Tesseract 5.5.3, Leptonica 1.87.0, libpng, libjpeg-turbo and libtiff, all built static from source with CMake; zlib is the Mac's own.
 **The app** (`scripts/mac/make_app.sh [--sign]`): the window is `scripts/mac-launcher` (tao/wry with AppKit menus, alerts and a save panel; no Tauri).
 Python files are precompiled and Python runs with `-B`, so nothing is written inside the signed app. Every Mach-O file is signed inside-out
-with the hardened runtime and a timestamp. Java alone gets `allow-jit` (`Entitlements-java.plist`); the signed check shows java will not start
-without it. Then the app is notarized and stapled, and so is the dmg. `src/pdf_remediator/shared_folder.py` makes the shared folder with chmod 777 and an
+with the hardened runtime and a timestamp, and nothing gets an entitlement. Java was first given `allow-jit`, but on GitHub's Mac a java
+signed without it ran a whole veraPDF validation with every method compiled (`-Xcomp`), so it was removed; `check-app.sh` step 4b repeats
+that test on every build. Then the app is notarized and stapled, and so is the dmg. `src/pdf_remediator/shared_folder.py` makes the shared folder with chmod 777 and an
 inherited `group:everyone` ACL.
 **The workflow** (`.github/workflows/mac.yml`, macos-15):
 - A push to `claude/mac-*` or main gives an unsigned check build.

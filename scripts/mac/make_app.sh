@@ -106,7 +106,8 @@ if strings "$APP/Contents/MacOS/pdf-remediator" | grep -F -e "$HOME" -e "$ROOT" 
 fi
 
 # 3. Every program and library inside, signed one by one before the app itself (never with --deep). Signed builds use the hardened
-# runtime and a timestamp; the Java programs get Entitlements-java.plist (just-in-time compiling), nothing else gets any.
+# runtime and a timestamp, and nothing gets an entitlement. (Java too: on GitHub's Mac, java signed this way ran a whole veraPDF
+# validation with every method compiled, so allow-jit is not needed; scripts/mac/check-app.sh repeats that test on every build.)
 if [ "$SIGN" = yes ]; then
   : "${APPLE_SIGNING_IDENTITY:?APPLE_SIGNING_IDENTITY is needed to sign}"
   : "${APPLE_TEAM_ID:?APPLE_TEAM_ID is needed to notarize}"
@@ -118,14 +119,11 @@ python3 "$SCRIPTS/macho.py" "$APP/Contents/Resources" > "$LIST"
 echo "$(wc -l < "$LIST" | tr -d ' ') program and library files to sign inside the app."
 export SIGN SCRIPTS
 sign_one() {
-  local file="$1" entitlements=()
-  case "$file" in
-    */runtime/java/bin/*|*/runtime/java/lib/jspawnhelper) entitlements=(--entitlements "$SCRIPTS/Entitlements-java.plist") ;;
-  esac
+  local file="$1"
   if [ "$SIGN" = yes ]; then
-    codesign --force --options runtime --timestamp "${entitlements[@]}" -s "$APPLE_SIGNING_IDENTITY" "$file"
+    codesign --force --options runtime --timestamp -s "$APPLE_SIGNING_IDENTITY" "$file"
   else
-    codesign --force "${entitlements[@]}" -s - "$file"
+    codesign --force -s - "$file"
   fi
 }
 export -f sign_one

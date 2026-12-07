@@ -55,10 +55,10 @@ LAUNCH_PORTABLE = ('from pathlib import Path\nimport sys\nfrom pdf_remediator.la
 # snapshot committed 2026-08-24. Check the year again whenever Pillow, pypdfium2 or the Java runtime change.
 FREETYPE_CREDIT = ("Portions of this software are copyright © 2026 The FreeType Project (www.freetype.org). All rights reserved.\n"
                    "This software is based in part on the work of the FreeType Team.\n")
-APP_VERSION = "1.0.0"  # keep equal to pyproject.toml; the installer and Settings > Apps show it
+APP_VERSION = "1.0.1"  # keep equal to pyproject.toml; the installer and Settings > Apps show it
 # The exact release this package is (its GitHub release tag without the "v"). The Check for updates button compares it with the
 # newest published release, so raise it for every release.
-RELEASE = "1.0.0"
+RELEASE = "1.0.1"
 PRODUCT_NAME = "PDF Remediator"
 PUBLISHER = "PDF Remediator"
 COPYRIGHT = "Copyright 2026 Jason S. Wrench and the PDF Remediator contributors"

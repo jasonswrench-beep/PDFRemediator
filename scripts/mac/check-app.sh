@@ -12,8 +12,8 @@
 #
 #   scripts/mac/check-app.sh APP [--signed]
 #
-# With --signed (a signed app, and APPLE_SIGNING_IDENTITY set) it also shows why Java needs allow-jit: it signs a copy of java
-# without that entitlement and records that the copy cannot start.
+# With --signed it also requires the app's java to carry the hardened runtime, and shows that it runs compiled code without any
+# entitlement (step 4b, which runs in both modes).
 set -euo pipefail
 
 APP="$(cd "$1" && pwd)"
@@ -158,26 +158,21 @@ for _ in $(seq 1 50); do kill -0 "$pid" 2>/dev/null || break; sleep 0.2; done
 if kill -0 "$pid" 2>/dev/null; then echo "::error::The service did not stop."; exit 1; fi
 echo "The service started, answered and stopped."
 
+step "4b. Java runs compiled code with no entitlement"
+# The app's java has no entitlement (no allow-jit). In a signed app it runs under the hardened runtime; this is the test that it can
+# still compile and run code: a whole veraPDF validation with every method compiled (-Xcomp), which must reach veraPDF's verdict.
+codesign -d --entitlements - "$JAVA" 2>&1 | tail -2 || true
+codesign -dv "$JAVA" 2>&1 | grep -E 'flags=|Runtime Version' || true
 if [ "$SIGNED" = "--signed" ]; then
-  step "Why Java needs allow-jit: a copy of java signed without it"
-  ditto "$A/runtime/java" "$WORK/java-without-jit"
-  codesign --force --options runtime --timestamp=none -s "$APPLE_SIGNING_IDENTITY" "$WORK/java-without-jit/bin/java"
-  codesign -dv "$WORK/java-without-jit/bin/java" 2>&1 | grep -E '^(flags|Runtime Version)' || true
-  codesign -d --entitlements - "$WORK/java-without-jit/bin/java" 2>&1 | tail -3 || true
-  # java -version alone may never compile anything, so the test is a real veraPDF validation with every method compiled
-  # (-Xcomp), once with the app's own java (allow-jit) and once with the copy (none).
-  V="$A/runtime/verapdf"
-  validate() { "$1" -Xcomp -XX:-TieredCompilation -Dapp.home="$V" -Dbasedir="$V" -classpath "$V/etc:$V/bin/*" \
-                 org.verapdf.apps.GreenfieldCliWrapper --format text "$WORK/made.pdf"; }
-  validate "$JAVA" > "$WORK/jit.txt" 2>&1 || true
-  echo "With allow-jit (the app's java):"; tail -3 "$WORK/jit.txt"
-  if validate "$WORK/java-without-jit/bin/java" > "$WORK/nojit.txt" 2>&1 && grep -q "PDF" "$WORK/nojit.txt"; then
-    echo "::warning::java validated a PDF with every method compiled, signed with the hardened runtime and without allow-jit: the entitlement is not shown to be needed."
-    tail -3 "$WORK/nojit.txt"
-  else
-    echo "As expected, java signed with the hardened runtime but without allow-jit cannot run compiled code:"; head -8 "$WORK/nojit.txt"
-  fi
+  codesign -dv "$JAVA" 2>&1 | grep -q 'flags=.*runtime' || { echo "::error::The app's java is not signed with the hardened runtime."; exit 1; }
 fi
+V="$A/runtime/verapdf"
+set +e
+"$JAVA" -Xcomp -XX:-TieredCompilation -Dapp.home="$V" -Dbasedir="$V" -classpath "$V/etc:$V/bin/*"   org.verapdf.apps.GreenfieldCliWrapper --format text "$WORK/made.pdf" > "$WORK/compiled.txt" 2>&1
+set -e
+tail -3 "$WORK/compiled.txt"
+grep -Eq "^(PASS|FAIL) .*made\.pdf" "$WORK/compiled.txt" || { echo "::error::java with every method compiled did not finish a veraPDF validation."; exit 1; }
+echo "java compiled and ran veraPDF to its verdict with no entitlement."
 
 step "5. Nothing inside the app changed"
 snapshot > "$WORK/after.txt"

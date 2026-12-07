@@ -4,7 +4,7 @@ Everything a program can check is checked by tests (see `tests/` and `scripts/te
 needs a human: judgement, a real assistive technology, or a computer that is not this one. Tick a box and add the date and who did it when it is done; do not
 delete a line that was never checked.
 
-Last updated 2026-12-06 (the section "The Mac version" is new).
+Last updated 2026-12-06 (the sections "Release 1.0.1" and "The Mac version" are new).
 
 ## Test runs on an unstable computer
 
@@ -52,6 +52,18 @@ The full suite is expected to end with only the environment failures listed belo
   Runtime and offer Microsoft's page, instead of opening.
 - [ ] **Windows SmartScreen.** The installer is unsigned; check what a first-time user sees and that the note's wording matches.
 - [ ] **Relaunch after the program was killed** (not stopped): start it again; it should recover from the stale session file.
+
+## Release 1.0.1 (Windows and Mac; prepared 2026-12-06)
+
+The tag `v1.0.1` is pushed. GitHub's Mac built the signed, notarized Mac disk image from it and attached it to the DRAFT release
+`v1.0.1`. Nothing is published. The hub can offer the Mac version only once the release is published with BOTH files, because its
+catalog script stops on a release without the Windows installer.
+- [ ] **Build and sign the Windows 1.0.1 installer (the owner).** Double-click `BUILD SIGNED PDF REMEDIATOR RELEASE.bat` (desktop).
+  It builds from the tag `v1.0.1`. It needs the update key's password and the Azure sign-in. Note the SHA-256 from its last lines.
+- [ ] **Add the Windows files to the draft and publish it.** Upload the installer and its checksum file to the draft `v1.0.1`,
+  paste the text of `docs/release-notes/1.0.1.md` with both SHA-256 values into the description, and publish.
+- [ ] **Update the hub catalog.** Run `Update OpenStage Catalog.bat`. PDF Remediator should then show a Mac version in the Mac hub.
+- [ ] **Install 1.0.1 from the hub on the Mac** and work through "The Mac version" below.
 
 ## The Mac version (needs a real Apple-silicon Mac; started 2026-12-06)
 
