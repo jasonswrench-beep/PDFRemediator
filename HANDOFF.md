@@ -6,8 +6,8 @@ move: a Windows build that needs a source change becomes 1.0.2. The hub's catalo
 so the draft is published only once the Windows installer is added. The hub's Mac entry for PDF Remediator was asked of the hub session
 (openstage-hub PR #2).
 
-Step 6 of `C:\Dev\Mac-Port-Research\MAC-PORT-PLAN.md`. Apple silicon only, macOS 15 or later, installed to /Applications, reviews kept in
-`/Users/Shared/PDF Remediator`. Nothing here has been run on a real Mac or with VoiceOver; `TESTING-TODO.md` has the Mac section to work through.
+Step 6 of `C:\Dev\Mac-Port-Research\MAC-PORT-PLAN.md`. Apple silicon only, macOS 15 or later, installed to /Applications, reviews kept per account in
+`~/Library/Application Support/PDF Remediator` (mode 700). Nothing here has been run on a real Mac or with VoiceOver; `TESTING-TODO.md` has the Mac section to work through.
 **Windows is unchanged in behaviour.** The Windows-only names moved into `src/pdf_remediator/runtime_layout.py` (`program`, `java_identity_files`,
 `python_site`), which gives the same answers on Windows as before. `launcher.describe_exit_code` also names POSIX signals (only codes -1 to
 -127; a large negative number is still a Windows status). `updates.installed_release` also looks for `package-manifest.json` beside the source.
@@ -24,18 +24,21 @@ Step 6 of `C:\Dev\Mac-Port-Research\MAC-PORT-PLAN.md`. Apple silicon only, macOS
 Python files are precompiled and Python runs with `-B`, so nothing is written inside the signed app. Every Mach-O file is signed inside-out
 with the hardened runtime and a timestamp, and nothing gets an entitlement. Java was first given `allow-jit`, but on GitHub's Mac a java
 signed without it ran a whole veraPDF validation with every method compiled (`-Xcomp`), so it was removed; `check-app.sh` step 4b repeats
-that test on every build. Then the app is notarized and stapled, and so is the dmg. `src/pdf_remediator/shared_folder.py` makes the shared folder with chmod 777 and an
-inherited `group:everyone` ACL.
+that test on every build. Then the app is notarized and stapled, and so is the dmg. `src/pdf_remediator/private_folder.py` makes the account's
+review folder (700) and refuses a link, a file or another account's folder in its place; the window and `launch_portable.py` run with umask
+077, so the session file and logs are private too. **The first design shared `/Users/Shared/PDF Remediator` between accounts; the security
+review of 1.0.1 showed another account could plant a link there and get code run as the user (High) and read every account's PDFs and
+service key (Medium), so on the owner's decision of 2026-12-06 each account now has its own private folder.** Nothing is shared between accounts; moving a review between accounts would be a later feature.
 **The workflow** (`.github/workflows/mac.yml`, macos-15):
 - A push to `claude/mac-*` or main gives an unsigned check build.
 - workflow_dispatch with the tag box empty gives a signed, notarized, stapled test dmg.
 - workflow_dispatch with a tag attaches the dmg to a draft release only.
-- The required tests are the test-cloud set plus the native tools, layout and shared-folder tests, run with the bundled Python.
+- The required tests are the test-cloud set plus the native tools, layout and private-folder tests, run with the bundled Python.
   The full suite runs for information; its only failures need the private amsfonts archive or Windows.
 - `scripts/mac/check-app.sh` starts Python, Java and tesseract from inside the app, runs the doctor, a real check and an OCR, starts and stops
-  the service, and tests the shared folder from a second account. It then checks that nothing in the app changed.
-**Decisions for the owner:** macOS 15 minimum (from pikepdf); bundle ID `org.openstage.pdf-remediator`; one shared review folder for every
-account on the Mac, so two people using the program at the same time share one running service.
+  the service, and checks the review folder is private (a second account cannot read it). It then checks that nothing in the app changed.
+**Decisions for the owner:** macOS 15 minimum (from pikepdf); bundle ID `org.openstage.pdf-remediator`; each account keeps its own private
+review folder (decided 2026-12-06 after the security review; earlier it was one shared folder).
 
 ## December 6: five display fixes found while filming the course (pushed; nothing built, the 1.0.0 tag not moved)
 

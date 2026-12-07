@@ -5,9 +5,9 @@
 #      under the app's own signature (for a signed app: the hardened runtime with no Python entitlement);
 #   2. the bundled Java, veraPDF and OpenDataLoader start (the program's own doctor), and tesseract reads English from a picture;
 #   3. a real check of a small PDF (tagging with OpenDataLoader, validation with veraPDF) and an OCR of a scanned page finish;
-#   4. the local service starts from launch_portable.py as the window starts it, answers on 127.0.0.1, and stops; the shared folder
-#      /Users/Shared/PDF Remediator is made with the entry that lets every account use it (and, where sudo works, another account
-#      really can add, change and delete there);
+#   4. the local service starts from launch_portable.py as the window starts it, answers on 127.0.0.1, and stops; this account's
+#      folder ~/Library/Application Support/PDF Remediator is made private (700, its session file 600), and where sudo works another
+#      account really cannot read it;
 #   5. none of that added, removed or changed any file inside the app, and its signature still verifies.
 #
 #   scripts/mac/check-app.sh APP [--signed]
@@ -22,7 +22,7 @@ A="$APP/Contents/Resources/app"
 PY="$A/runtime/python/bin/python3"
 JAVA="$A/runtime/java/bin/java"
 TESS="$A/runtime/tesseract"
-SHARED="/Users/Shared/PDF Remediator"
+DATA="$HOME/Library/Application Support/PDF Remediator"
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 step() { echo; echo "== $*"; }
@@ -129,28 +129,28 @@ echo "OCR check ended with code $code"
 
 step "4. The local service, started as the program window starts it"
 "$PY" -B -s -X utf8 "$A/launch_portable.py" --no-open
-session="$SHARED/output/review-app/.private-session.json"
+session="$DATA/output/review-app/.private-session.json"
 url="$("$PY" -B -s -c "import json,sys; print(json.load(open(sys.argv[1]))['url'])" "$session")"
 pid="$("$PY" -B -s -c "import json,sys; print(json.load(open(sys.argv[1]))['pid'])" "$session")"
 port="$(printf '%s' "$url" | sed -n 's#^http://127.0.0.1:\([0-9]*\)/\#.*#\1#p')"
 token="${url#*#}"
 curl -fsS -o /dev/null -w "page: HTTP %{http_code}\n" "http://127.0.0.1:$port/"
 curl -fsS -H "X-Review-Token: $token" "http://127.0.0.1:$port/api/dashboard" | head -c 600; echo
-ls -led "$SHARED"
-ls -le "$SHARED/output/review-app" | head -8
-ls -led "$SHARED" | grep -q "group:everyone allow" || { echo "::error::The shared folder lacks the entry for every account."; exit 1; }
-ls -le "$session" | grep -q "group:everyone inherited allow" || { echo "::error::Files in the shared folder do not inherit the entry."; exit 1; }
+ls -ld "$DATA" "$DATA/output/review-app"; ls -l "$session"
+[ -d "$DATA" ] && [ ! -L "$DATA" ] || { echo "::error::$DATA is not a real folder."; exit 1; }
+[ "$(stat -f %Lp "$DATA")" = 700 ] || { echo "::error::$DATA is not private to this account (mode $(stat -f %Lp "$DATA"))."; exit 1; }
+[ "$(stat -f %Lp "$session")" = 600 ] || { echo "::error::The session file is not private (mode $(stat -f %Lp "$session"))."; exit 1; }
+[ "$(stat -f %Su "$DATA")" = "$(id -un)" ] || { echo "::error::$DATA does not belong to this account."; exit 1; }
 if sudo -n true 2>/dev/null; then
   other="pdfrcheck$RANDOM"
   sudo sysadminctl -addUser "$other" -password "$(uuidgen)" >/dev/null 2>&1 || true
   if id "$other" >/dev/null 2>&1; then
-    folder="$SHARED/output/review-app"
-    echo "made by this account" > "$folder/made-here.txt"
-    sudo -u "$other" /bin/sh -c "set -e; cd '$folder'; echo made-by-another-account > other-account.txt; echo changed >> made-here.txt; mkdir other-folder; echo x > other-folder/file.txt; rm made-here.txt"       || { echo "::error::Another account could not add, change or delete in the shared folder."; exit 1; }
-    echo "after another account:" && ls -le "$folder" | grep -A2 -E "other-" | head -12
-    rm -rf "$folder/other-account.txt" "$folder/other-folder" || { echo "::error::This account cannot delete what another account made there."; exit 1; }
+    if sudo -u "$other" /bin/ls "$DATA" >/dev/null 2>&1 || sudo -u "$other" /bin/cat "$session" >/dev/null 2>&1; then
+      sudo sysadminctl -deleteUser "$other" >/dev/null 2>&1 || true
+      echo "::error::Another account could read this account's reviews or its session file."; exit 1
+    fi
     sudo sysadminctl -deleteUser "$other" >/dev/null 2>&1 || true
-    echo "Another account could add, change and delete in the shared folder, and this one could delete what it made."
+    echo "Another account could not read this account's reviews or its session file."
   fi
 fi
 "$PY" -B -s -X utf8 "$A/launch_portable.py" --stop

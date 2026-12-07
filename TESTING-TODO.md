@@ -86,13 +86,11 @@ artifact, unzip it, and double-click the .dmg.
   Command-Q close the window and stop the service (with unsaved changes in a review, the alert asks first and Return keeps it open).
 - [ ] **Stop application** on the page closes the window; closing the window leaves no `python3` or `java` running
   (Activity Monitor).
-- [ ] **Two accounts on one Mac.** Saved reviews are in /Users/Shared/PDF Remediator. Make a review as one account, log in as a
-  second account, open PDF Remediator: the second account should see the review and be able to open, change and delete it.
-  (GitHub's Mac checks that a second account can add, change and delete files there; it cannot check the app as that account.)
-  Known limit: if both accounts have the app open at once (fast user switching), the second opens the first account's running
-  service, and closing either window stops it for both.
+- [ ] **Two accounts on one Mac.** Each account's reviews are in its own ~/Library/Application Support/PDF Remediator. Make a
+  review as one account, log in as a second account, open PDF Remediator: the second account must NOT see the first account's
+  review. With both accounts logged in at once (fast user switching), each should have its own window and service, and closing one must not close the other.
 - [ ] **Links** in the page (help, licences, Check for updates) open in the default browser, not in the app's window.
-- [ ] **Updating.** Drag a newer copy over the old one in Applications: the saved reviews in /Users/Shared stay.
+- [ ] **Updating.** Drag a newer copy over the old one in Applications: the saved reviews in ~/Library/Application Support/PDF Remediator stay.
 - [ ] **The app's look:** the icon in the Dock and Finder, the window size, Light and Dark appearance.
 
 ## Judgement about documents (always a person)

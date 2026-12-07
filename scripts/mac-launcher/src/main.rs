@@ -7,7 +7,8 @@
 // window closes.
 //
 // Where things are: the program and its runtime are in Contents/Resources/app, which is signed and never written to. The saved
-// reviews are in /Users/Shared/PDF Remediator (launch_portable.py makes that folder, writable by every account on this Mac).
+// reviews are in ~/Library/Application Support/PDF Remediator, this account's alone (launch_portable.py makes it, mode 700). The window
+// runs with umask 077, so everything it and the service make there is private to this account.
 #![cfg(target_os = "macos")]
 #![allow(unused_unsafe)]
 
@@ -32,14 +33,19 @@ use tao::window::WindowBuilder;
 use wry::{NewWindowResponse, WebViewBuilder};
 
 const TITLE: &str = "PDF Remediator";
-const SHARED_FOLDER: &str = "/Users/Shared/PDF Remediator";
+// Where this account's reviews are, as the person would type it (the real folder is data_folder()).
+const DATA_FOLDER_SHOWN: &str = "~/Library/Application Support/PDF Remediator";
 const OUTPUT_LIMIT: usize = 32768;
 // NSAlertFirstButtonReturn and NSModalResponseOK.
 const FIRST_BUTTON: isize = 1000;
 const MODAL_OK: isize = 1;
 
+fn data_folder() -> PathBuf {
+    PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join("Library").join("Application Support").join("PDF Remediator")
+}
+
 fn review_folder() -> PathBuf {
-    Path::new(SHARED_FOLDER).join("output").join("review-app")
+    data_folder().join("output").join("review-app")
 }
 
 // Shows a Mac alert. With a second button, returns true when the person chose the first one. VoiceOver reads alerts as they appear.
@@ -70,7 +76,7 @@ fn note_problem(text: &str) {
         return;
     }
     let stamp = SystemTime::now().duration_since(UNIX_EPOCH).map(|time| time.as_secs()).unwrap_or(0);
-    let _ = std::fs::OpenOptions::new().create(true).append(true).mode(0o666).open(&log).and_then(|mut file| {
+    let _ = std::fs::OpenOptions::new().create(true).append(true).mode(0o600).open(&log).and_then(|mut file| {
         std::io::Write::write_all(&mut file, format!("{stamp} (seconds since 1970) {}\n", text.replace('\n', " ")).as_bytes())
     });
 }
@@ -79,7 +85,7 @@ fn could_not_open(text: &str) -> i32 {
     note_problem(text);
     message(
         "PDF Remediator could not open.",
-        &format!("{text}\n\nYour saved reviews stay in place, in {SHARED_FOLDER}."),
+        &format!("{text}\n\nYour saved reviews stay in place, in {DATA_FOLDER_SHOWN}."),
         "OK",
         None,
         false,
@@ -221,16 +227,16 @@ fn read_session() -> Option<Session> {
 }
 
 fn process_alive(pid: i32) -> bool {
-    // Signal 0 only asks whether the process exists. A process of another account answers EPERM: it exists.
-    let answer = unsafe { libc::kill(pid, 0) };
-    answer == 0 || std::io::Error::last_os_error().raw_os_error() == Some(libc::EPERM)
+    // Signal 0 only asks whether the process exists. The service always runs as this account, so a process of another account
+    // (EPERM) is not it.
+    unsafe { libc::kill(pid, 0) == 0 }
 }
 
 // One program window per account: a second start (the Mac normally prevents one) leaves at once. The lock is a file in the
 // account's own Library, held for as long as this program runs; the Mac releases it when the program ends, however it ends.
 fn first_instance() -> Option<std::fs::File> {
-    let home = std::env::var_os("HOME")?;
-    let folder = Path::new(&home).join("Library").join("Application Support").join("PDF Remediator");
+    std::env::var_os("HOME")?;
+    let folder = data_folder();
     std::fs::create_dir_all(&folder).ok()?;
     let file = std::fs::OpenOptions::new().create(true).write(true).truncate(false).mode(0o600).open(folder.join("window.lock")).ok()?;
     use std::os::fd::AsRawFd;
@@ -334,6 +340,10 @@ fn main() {
 }
 
 fn run() -> i32 {
+    // Everything this program and the service it starts make is readable by this account only.
+    unsafe {
+        libc::umask(0o077);
+    }
     // The Mac passes -psn_... to programs started by the Finder on old systems; nothing else is expected.
     if std::env::args().skip(1).any(|argument| !argument.starts_with("-psn_")) {
         return could_not_open("Open PDF Remediator without command-line arguments.");
@@ -351,16 +361,16 @@ fn run() -> i32 {
     }
     let Some(_instance) = first_instance() else { return 0 };
 
-    let slow = "The local workspace did not finish opening. Check application.log in /Users/Shared/PDF Remediator/output/review-app before trying again. Saved work stays in place.";
+    let slow = "The local workspace did not finish opening. Check application.log in ~/Library/Application Support/PDF Remediator/output/review-app before trying again. Saved work stays in place.";
     if let Err(problem) = run_python(&root, &python, "--no-open", Duration::from_secs(60), slow) {
         return could_not_open(&problem);
     }
     let session = match read_session() {
         Some(session) => session,
-        None => return could_not_open("The local workspace started, but its address could not be read. Check application.log in /Users/Shared/PDF Remediator/output/review-app."),
+        None => return could_not_open("The local workspace started, but its address could not be read. Check application.log in ~/Library/Application Support/PDF Remediator/output/review-app."),
     };
     if !process_alive(session.pid) {
-        return could_not_open("The local workspace stopped before its window opened. Check application.log in /Users/Shared/PDF Remediator/output/review-app.");
+        return could_not_open("The local workspace stopped before its window opened. Check application.log in ~/Library/Application Support/PDF Remediator/output/review-app.");
     }
 
     let mut events = EventLoopBuilder::<Note>::with_user_event().build();

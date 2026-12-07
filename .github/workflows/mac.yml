@@ -133,7 +133,7 @@ jobs:
           tests="$(python3 -c "import runpy; print(' '.join(runpy.run_path('scripts/test-cloud.py')['TEST_PATHS']))")"
           PYTHONPATH="$PWD/src:$PWD/build/mac/testlibs" PDF_REMEDIATOR_NATIVE_CONFIG="$PWD/build/mac/native-test.toml" \
             "$RUNTIME/python/bin/python3" -B -m pytest -q -p no:cacheprovider --basetemp "$RUNNER_TEMP/pytest" \
-            $tests tests/test_native_tools.py tests/test_runtime_layout.py tests/test_mac_shared_folder.py
+            $tests tests/test_native_tools.py tests/test_runtime_layout.py tests/test_mac_private_folder.py
 
       # Every other test file too, to see what the Mac still differs on. It does not stop the build: some tests need the
       # Windows package, its installer or files only the owner's PC has. The list of failures is in the job summary.

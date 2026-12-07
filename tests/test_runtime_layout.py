@@ -54,3 +54,16 @@ def test_the_mac_app_finds_its_release_beside_its_source(monkeypatch, tmp_path):
     # A manifest in the project folder itself (the Windows package) still comes first.
     (work / 'package-manifest.json').write_text(json.dumps({'release': '1.0.0'}), encoding='utf-8')
     assert updates.installed_release(work) == '1.0.0'
+
+
+def test_a_settings_path_may_start_at_the_home_folder(tmp_path, monkeypatch):
+    # The Mac app's settings put each account's reviews in ~/Library/Application Support/PDF Remediator.
+    from pdf_remediator.config import load_config
+    monkeypatch.setenv('HOME', str(tmp_path / 'home'))
+    monkeypatch.setenv('USERPROFILE', str(tmp_path / 'home'))
+    settings = tmp_path / 'app' / 'local-runtime.toml'
+    settings.parent.mkdir()
+    settings.write_text('[runtime]\nproject_root = "~/Library/Application Support/PDF Remediator"\njava_home = "runtime/java"\n', encoding='utf-8')
+    config = load_config(settings)
+    assert config.project_root == tmp_path / 'home' / 'Library' / 'Application Support' / 'PDF Remediator'
+    assert config.java_home == (tmp_path / 'app' / 'runtime' / 'java').resolve()

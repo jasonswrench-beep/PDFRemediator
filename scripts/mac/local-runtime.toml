@@ -1,7 +1,7 @@
 # PDF Remediator's settings in the Mac app (Contents/Resources/app/local-runtime.toml). Paths are inside the app, except
-# project_root: the folder every account on this Mac shares, where the saved reviews are (output/review-app).
+# project_root: this account's own folder, where its saved reviews are (output/review-app). "~" is the account's home folder.
 [runtime]
-project_root = "/Users/Shared/PDF Remediator"
+project_root = "~/Library/Application Support/PDF Remediator"
 java_home = "runtime/java"
 odl_jar = "runtime/odl/jar/opendataloader-pdf-cli.jar"
 validator_cli = "runtime/verapdf/verapdf"
