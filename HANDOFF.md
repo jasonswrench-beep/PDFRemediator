@@ -73,18 +73,10 @@ README now names both Microsoft components the program asks Windows for, the Vis
 **The release-note drafts in `dist/` were dropped, not applied.** They corrected the published alpha 8 and alpha 10 notes on GitHub; editing
 published notes is public and unasked, and 1.0.0 supersedes both. Their one lasting fact (the Tesseract makers' certificate had already expired
 when they signed those two files) is in the 1.0.0 notes. The files stay in `dist/` (untracked).
-**The one-click build.** `scripts/BUILD SIGNED PDF REMEDIATOR RELEASE.bat` (a copy sits on the owner's desktop). It sets its own tool PATH,
-makes or reuses a clean checkout of the tag it names (`$tag`, `v1.0.0`) in `C:\Dev\PDFRemediator-release-build`, stops unless that checkout is at the
-tagged commit with nothing uncommitted and the version is the same in seven places and the release notes exist, runs
-`sign_windows.py --ready`, makes the input plan from the checkout (`make-windows-plan.py`, inputs in `C:\Dev\PDFR-build-inputs`; OpenDataLoader,
-veraPDF and the models come from the alpha 10 build's payload or an installed copy), asks for the hub's update key password (the hub catalog that
-lists PDF Remediator is signed with it after publishing; the program itself has no update key) with the hub's own hidden prompt and checks it,
-runs `az login` (the owner signs in), builds with `package-windows.py --sign` into a new `C:\Dev\PDFR-build-1.0.0-<time>`, signs out with
-`az logout`, then checks the result on its own (build summary: built, publisher authenticated, commit and tag, exactly the two Tesseract files keep
-their makers' signature, no foreign signature replaced; the installer's signature valid, timestamped, by the expected publisher; the checkout
-unchanged) and writes `PDF-Remediator-Setup.exe.sha256.txt`. It ends with a green IT WORKED or a red IT DID NOT WORK with a Why line. Started with
-the word `CHECK` after its name it does everything except the password, the sign-in, the build and the signing (the plan is really made, then
-deleted). `PDFR_RELEASE_NO_PAUSE=1` skips the final pause (for tests); `PDFR_RELEASE_TAG` picks another tag, only with `CHECK`.
+**The one-click build.** It is no longer in this repository. Since 2026-12-12 every OpenStage and Prism app is built the same way, by
+`BUILD SIGNED PDF REMEDIATOR RELEASE.bat` in `C:\Dev\release-builds` (a copy on the owner's desktop), as `C:\Dev\SIGNING.md` describes. It builds
+the newest `vX.Y.Z` tag in `C:\Dev\PDFRemediator-release-build` with the same checks as before (seven version places, the release notes, the
+hub key's password, the build summary, the signatures) and keeps the build in `C:\Dev\release-builds\pdf-remediator-v<version>\build-<time>`.
 **Tag and push.** The commit is pushed to `main`. The tag `v1.0.0` stays local until the release is published (`CLAUDE.md` rule 3), because a pushed
 tag can never move and the build may still show a fault in this file or the source; push the commit and the tag together when publishing.
 **Not done:** the build, the signing, the publishing, the fresh-install test, the Smart App Control test; the manifest still says
