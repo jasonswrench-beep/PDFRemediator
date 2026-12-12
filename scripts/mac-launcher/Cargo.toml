@@ -13,8 +13,8 @@ path = "src/main.rs"
 # The same window libraries, at the same versions, as the Windows program window (scripts/windows-launcher); on the Mac wry draws
 # the page with the system's own WebKit (WKWebView). The Mac's own dialogs and menus come through objc2.
 [dependencies]
-tao = { version = "=0.37.2", default-features = false, features = ["rwh_06"] }
-wry = { version = "=0.57.2", default-features = false, features = ["os-webview"] }
+tao = { version = "=0.38.0", default-features = false, features = ["rwh_06"] }
+wry = { version = "=0.58.2", default-features = false, features = ["os-webview"] }
 objc2 = "0.6"
 objc2-foundation = "0.3"
 objc2-app-kit = "0.3"
